@@ -417,6 +417,7 @@
     roleChangeRequest: '/account/#users',
     accountCreated: '/account/#users',
     leaveRequest: '/humanresources/#leave',
+    hr_asset: function(relatedId){ return '/humanresources/#assets' + (relatedId ? '/' + encodeURIComponent(relatedId) : ''); },
     // Ke toan sua yeu cau ORDER VAT cua sale (vatRequests/saleNotifier.js).
     vatRequest: '/vat-request/',
     // Gia tri co the la ham (relatedId) => url: thong bao tai lieu quy dinh tro toi
@@ -1968,7 +1969,8 @@
     var isHrPage = currentPath === '/humanresources';
     var isHrQuydinhTab = isHrPage && hrHashTab === 'quydinh';
     var isHrDanhSachTab = isHrPage && hrHashTab === 'danhsach';
-    var isHrLeaveTab = isHrPage && !isHrQuydinhTab && !isHrDanhSachTab;
+    var isHrAssetsTab = isHrPage && hrHashTab === 'assets';
+    var isHrLeaveTab = isHrPage && !isHrQuydinhTab && !isHrDanhSachTab && !isHrAssetsTab;
     var hrItems = [
       {
         feature: 'hr.rules', href: '/humanresources/#quydinh', label: 'Quy định công ty',
@@ -1979,6 +1981,11 @@
         feature: 'hr.employees', href: '/humanresources/#danhsach', label: 'Danh sách nhân sự',
         active: isHrDanhSachTab, dataAttr: 'data-hr-subtab="danhsach"',
         icon: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path>'
+      },
+      {
+        feature: 'hr.assets.view', href: '/humanresources/#assets', label: 'Quản lý tài sản',
+        active: isHrAssetsTab, dataAttr: 'data-hr-subtab="assets"',
+        icon: '<rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="M8 21h8M12 17v4"></path>'
       },
       {
         feature: 'hr.leave', anyOf: ['hr.leave', 'hr.leave.submit'], href: '/humanresources/#leave', label: 'Nghỉ phép',

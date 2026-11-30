@@ -1,0 +1,47 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {JSDOM}=require('jsdom');
+
+test('asset tab starts with people, then opens device history safely',async()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../../public/humanresources/index.html'),'utf8');
+  const js=fs.readFileSync(path.join(__dirname,'../../public/humanresources/assets.js'),'utf8');
+  const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://tokosi.example/humanresources/#assets'});
+  const {window}=dom,doc=window.document;
+  assert.equal(doc.querySelector('[data-subtab="assets"]').textContent.trim(),'Quản lý tài sản');
+  window.TKSNav={can:()=>true};
+  const calls=[];
+  const asset={code:'TKS-01',name:'<img src=x onerror=alert(1)>',kind:'computer',branch:'hanoi',serialNumber:'S1',conditionNote:'',status:'assigned',holderEmployeeId:'1',holderName:'Alice',version:1,updatedAt:'2026-11-30T00:00:00Z'};
+  window.fetch=async url=>{
+    calls.push(String(url));const u=String(url);
+    const data=u.endsWith('/people')?{items:[{id:'1',name:'Alice',department:'Kho',branch:'hanoi',assetCount:1,accountCount:1,canReceive:true,devices:[{code:'TKS-01',kind:'computer',name:asset.name}],accountLogins:{email:{login:'alice@example.test',hasPassword:false}}}]}:
+      u.endsWith('/people/1/accounts')?{items:[{kind:'email',login:'alice@example.test',note:'',hasPassword:false,version:1}],history:[]}:
+      u.endsWith('/TKS-01')?{asset,history:[{id:'1',action:'created',actor:'Manager',fromName:'',toName:'',note:'',recordedAt:'2026-11-30T00:00:00Z'}],nextEventCursor:null}:
+      {items:[asset],nextCursor:null};
+    return {ok:true,json:async()=>data};
+  };
+  window.eval(js);assert.equal(calls.length,0);
+  window.HRAssets.activate(null,{vaiTro:'Nhân viên kho'});
+  await new Promise(resolve=>setTimeout(resolve,15));
+  assert.equal(calls.length,1);
+  assert.equal(doc.getElementById('assetAddButton').hidden,true);
+  assert.equal(doc.querySelectorAll('.asset-grid tbody tr[data-person]').length,1);
+  assert.match(doc.querySelector('[data-person="1"] td:nth-child(4)').textContent,/TKS-01/);
+  doc.querySelector('[data-person="1"] [data-open-code="TKS-01"]').click();await new Promise(resolve=>setTimeout(resolve,15));
+  assert.equal(doc.querySelector('#assetModalTitle').textContent,'TKS-01 · '+asset.name);
+  assert.equal(doc.querySelector('#assetDetail img'),null);
+  doc.querySelector('.asset-modal-close').click();
+  doc.querySelector('[data-person="1"]').click();await new Promise(resolve=>setTimeout(resolve,15));
+  assert.match(doc.querySelector('#assetDetail').textContent,/alice@example.test/);
+  doc.querySelector('[data-open-code="TKS-01"]').click();await new Promise(resolve=>setTimeout(resolve,15));
+  assert.equal(doc.querySelector('#assetModalTitle').textContent,'TKS-01 · '+asset.name);
+  assert.equal(doc.querySelector('#assetDetail img'),null);
+  assert.match(doc.querySelector('.asset-timeline').textContent,/Tạo hồ sơ/);
+  doc.querySelector('[data-person-back]').click();await new Promise(resolve=>setTimeout(resolve,15));
+  assert.equal(doc.querySelector('#assetModalTitle').textContent,'Alice');
+  window.HRAssets.activate(null,{vaiTro:'Quản lý'});
+  assert.equal(doc.getElementById('assetAddButton').hidden,false);
+  dom.window.close();
+});

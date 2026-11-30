@@ -31,6 +31,7 @@ const { branchLabelToCode, resolveBranchScope } = require('./branch/branches');
 const branchRoutes = require('./branch/branchRoutes');
 const { getPool } = require('./db/pool');
 const hrLeaveRoutes          = require('./hr/hrLeaveRoutes');
+const hrAssetRoutes          = require('./hr/hrAssetRoutes');
 const hrRuleDocumentRoutes   = require('./hr/hrRuleDocumentRoutes');
 const notificationRoutes     = require('./notifications/notificationRoutes');
 const roleChangeRequestRoutes = require('./auth/roleChangeRequestRoutes');
@@ -139,6 +140,7 @@ router.use('/api/hr', requireAuth, resolveBranch);
 // Cac endpoint quan ly nhan su (nghi phep) — /api/hr/* — phan quyen rieng
 // tung route ben trong hrLeaveRoutes.js (xem het ho so vs chi Quan ly duyet).
 router.use(hrLeaveRoutes);
+router.use(hrAssetRoutes);
 
 // Tai lieu "Quy dinh cong ty" (PDF Quan ly tai len) — /api/hr/rules/documents*,
 // phan quyen rieng tung route (hr.rules xem, hr.rules.manage tai len/go).

@@ -762,3 +762,10 @@ Sale cần thấy lượng VAT còn thuộc công ty và lượng còn dùng đ�
 Để không tăng tải lên workbook nặng, worker Render hiện có đọc một bản chung mỗi 5 phút, các trang sử dụng dữ liệu đã lưu trong PostgreSQL. Người xem được biết thời điểm và tình trạng dữ liệu; không diễn giải bản cũ thành tồn thời gian thực hoặc biến dữ liệu thiếu thành 0. Không thay đổi nghiệp vụ giữ chỗ/chốt đơn trong đợt này.
 
 Cập nhật gần nhất: 26/11/2026.
+### Quản lý thiết bị nhân sự — bản local 30/11/2026
+
+Quản lý tạo hồ sơ bằng mã máy duy nhất, theo dõi thiết bị trong kho/đang bàn giao/đang sửa/thất lạc/ngừng sử dụng, bàn giao hoặc thu hồi một phía và tra cứu lịch sử theo mã máy, người giữ, thời gian. Nhân sự có tài khoản liên kết chỉ nhận thông báo chuông, không phải xác nhận. Dữ liệu thiết bị lưu PostgreSQL, không phụ thuộc Google Sheets trong luồng sử dụng.
+
+Bảng chính lấy nhân sự làm cột đầu tiên, tiếp theo là từng cột thiết bị với mã thiết bị có thể bấm để mở toàn bộ lịch sử luân chuyển của mã đó; một người có nhiều máy cùng loại sẽ thấy nhiều mã trong ô. Các cột tài khoản iCloud, Telegram, Zalo, email, Facebook hiển thị giá trị thông thường; mỗi loại tài khoản chỉ có một bản ghi cho mỗi người. Mở người để quản lý thiết bị/tài khoản. Điện thoại giữ IMEI/chủ SIM, máy tính chỉ cần tên máy và trường chung. Mật khẩu chỉ báo có/chưa lưu, việc xem cần quyền riêng và được ghi nhật ký. Không sao chép mật khẩu từ ảnh mẫu vào dữ liệu minh họa.
+
+Cập nhật gần nhất: 30/11/2026.

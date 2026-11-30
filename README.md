@@ -185,7 +185,7 @@ server/
 ├── data/                 # Dữ liệu lưu trữ local (users.json.example, ...); chuông thông báo đã chuyển sang bảng Postgres `notifications` (0093)
 ├── debtSchedule/         # Lịch thanh toán công nợ: chốt 15:00 mỗi ngày, quy tắc thưởng/phạt, sổ cái, xếp hạng, sale teams; migration `0047`
 ├── db/                   # Migration Supabase và SCHEMA.md (trạng thái áp dụng xem CURRENT.md)
-├── hr/                   # Nhân sự, nghỉ phép tự gửi, phạm vi duyệt chung, tài liệu quy định, nhập Excel và cầu Postgres → SSE
+├── hr/                   # Nhân sự, nghỉ phép, thiết bị/bàn giao (hrAssetRoutes.js), tài liệu quy định, nhập Excel và cầu Postgres → SSE; mẫu file:// ở public/humanresources/assets-preview.html
 ├── invoicePriceAudit/    # Kiểm tra giá bán (20/10/2026): priceNoteParser.js + priceAuditRules.js (đọc mô tả giá, VAT, cấp khách), priceAuditSql.js (tính NUMERIC), priceAuditRepository.js (chụp hóa đơn, đọc bảng, sửa giải thích / Chốt có version), priceAuditRefresh.js + priceAuditScheduler.js (job 23:00 và cửa sổ 7 ngày), priceAuditService.js / priceAuditRoutes.js / priceAuditAccess.js (API `/api/invoice-price-audit`, quyền) và kiểm thử PGlite; sale có quyền sửa giải thích mọi hóa đơn, hiện tên người lưu gần nhất, giữ lâu dài qua các phiên chạy; bảng dùng nhãn cột rút gọn; mục 1 có thêm bảng Tiền phạt theo sale cạnh 5 khối KPI (`saleSummary`, `GET /export/sales`); **Bảng giá duyệt** (24/10/2026, migration `0091` + `0092` tách 2 giá `price_no_vat` / `price_with_vat`): approvedPriceRules.js / approvedPriceRepository.js / approvedPriceRoutes.js / approvedPriceExport.js, approvedPriceImport.js (nhập Excel/CSV, xem trước + ghi đè) (API `/api/invoice-approved-prices`, bảng `invoice_approved_prices` + nhật ký bất biến `invoice_approved_price_changes`), giá duyệt (giá có VAT cho dòng Full VAT, giá không VAT cho dòng còn lại) thay giá tối thiểu theo mô tả khi tính Kiểm tra giá bán
 ├── kiotviet/             # KiotViet API client và webhook receiver
 ├── kiotvietSync/         # Webhook, polling, backfill và rollup; businessCurrentMonthRefresh.js tính sẵn doanh số tháng hiện tại cho Báo cáo kinh doanh (0068)
@@ -726,4 +726,4 @@ server/
 
 Thiết kế và quy trình tích hợp: [VAT stock design](docs/superpowers/specs/2026-11-25-vat-stock-design.md). Chỉ áp migration 0146 đã duyệt sau khi tích hợp nền mã mới; không chạy tràn migration đang chờ. Triển khai worker, đợi snapshot đầu thành công rồi chuyển web consumer.
 
-Cập nhật gần nhất: 26/11/2026.
+Cập nhật gần nhất: 30/11/2026 — bản local Thiết bị & tài khoản quản lý theo nhân sự (`0150`).

@@ -1370,3 +1370,12 @@ Mục 1 tab Hàng hóa hiển thị Tồn VAT thực (Gộp VAT I) và Tồn VAT
 NFR: mọi chức năng VAT dùng snapshot PostgreSQL chung do worker hiện có làm mới 5 phút; mở/xem/tìm/sắp xếp/xuất không gọi Sheets. Request được giới hạn theo workbook và chia sẻ metadata; cập nhật thủ công coalesce/cooldown 60 giây và không vượt backoff. Lỗi giữ bản trước; cảnh báo cũ sau 5 phút hoặc lỗi; quá 6 giờ ngừng sử dụng tồn VAT. Công bố nguyên tử sau kiểm tra công thức/số/sụt dòng, bảo toàn thuật toán Nháp VAT và quyền các API hiện có. Giao diện dùng table-controls, hỗ trợ Light/Dark và màn hình nhỏ.
 
 Cập nhật gần nhất: 26/11/2026.
+### Thiết bị & bàn giao — bản local 30/11/2026
+
+- `GET /api/hr/assets` tìm kiếm/phân trang theo mã, tên, serial, nhân sự; `GET /api/hr/assets/:code` đọc hồ sơ và 50 sự kiện mới nhất; `GET /api/hr/assets/:code/events` phân trang sự kiện cũ.
+- Quản lý được cấp `hr.assets.manage` tạo/sửa và chuyển trạng thái, bàn giao/chuyển giao/thu hồi, đưa vào thùng rác/khôi phục. Chỉ đưa máy đã thu hồi vào thùng rác. Mọi ghi nhận có `expectedVersion`; xung đột trả 409, không ghi đè thay đổi mới.
+- Mã máy không đổi, không xóa cứng thiết bị. Nhật ký sự kiện không được UPDATE/DELETE. Thông báo chuông tới tài khoản liên kết nhân sự được ghi trong cùng giao dịch với lịch sử bàn giao.
+- Trang chính là bảng nhân sự toàn chiều ngang, cột nhân sự đứng đầu, ngay sau là máy tính/điện thoại/SIM với từng mã thiết bị có thể bấm (nhiều mã cùng loại nằm trong một ô). Bấm mã tải lịch sử luân chuyển của đúng thiết bị; không mở hộp nhân sự trước. Tài khoản mỗi loại hiển thị trực tiếp trong cột thường, mật khẩu chỉ hiện mặt nạ. Tìm/lọc theo người, bộ phận, mã máy, tài khoản, cơ sở, trạng thái và số thiết bị. Chọn người mở hồ sơ để quản lý thiết bị và tài khoản. Danh mục thiết bị/thùng rác là màn hình phụ. Chỉ tải lịch sử khi bấm mã máy, không gọi Google Sheets.
+- `GET /api/hr/assets/people/:id/accounts` trả tối đa một tài khoản mỗi loại iCloud/Telegram/Zalo/Email/Facebook nhờ khóa `(employee_id, kind)`. `PUT` tạo/sửa với `expectedVersion`; `DELETE` xóa bản ghi nhưng giữ sự kiện lịch sử; người đang giữ thiết bị thay đổi không làm đổi tài khoản. Điện thoại/SIM chỉ có IMEI/chủ SIM; máy tính chỉ thêm tên máy ngoài các trường chung. Mật khẩu tài khoản nhân sự lưu mã hóa AES-256-GCM bằng `HR_ASSET_SECRET_KEY`. Quyền `hr.assets.secrets` dành riêng cho Quản lý; mỗi lần xem có nhật ký không chứa giá trị bí mật.
+
+Cập nhật gần nhất: 30/11/2026.

@@ -848,3 +848,12 @@ Cập nhật gần nhất: 26/11/2026.
 26/11/2026 — Sau tích hợp main: worker tiếp tục ưu tiên workbook trung gian và đọc workbook VAT TKS dự phòng khi tab hỏng/lỗi API; bundle lưu cả `fallbackTabs` để các trang hiển thị nguồn thực. Giữ timeout 15/45 giây và `retry:false` của main, chia sẻ metadata trong mỗi lượt. Endpoint `/api/vat-lookup/stock` và cột VAT trong chi tiết hóa đơn/đơn hàng giữ nguyên thuật toán và quyền, cùng đọc snapshot PostgreSQL. Bảng báo cáo hiển thị tuổi dữ liệu theo phút. Chưa áp migration 0146 hoặc triển khai; cần kiểm tra nguồn thật và đối chiếu I/O sau khi worker nạp bản đầu.
 
 Cập nhật gần nhất: 26/11/2026.
+### Thiết bị & bàn giao nhân sự — local 30/11/2026
+
+- [x] Tạo bảng thiết bị và lịch sử bất biến (migration `0150`), API tìm kiếm/phân trang và giao dịch bàn giao có kiểm phiên bản.
+- [x] Tab Nhân sự lấy người làm dòng chính; hồ sơ người liệt kê thiết bị và tài khoản, kho thiết bị là màn hình phụ. Chọn mã máy mở lịch sử; thông báo chuông cho nhân sự có tài khoản liên kết; thùng rác giữ lịch sử.
+- [x] Mỗi người tối đa một tài khoản mỗi loại, tài khoản độc lập thiết bị; mật khẩu che mặt nạ, quyền xem bí mật riêng, mã hóa và nhật ký truy cập. Điện thoại/SIM chỉ giữ IMEI/chủ SIM; máy tính chỉ cần tên máy ngoài thông tin chung.
+- [ ] Chạy migration trên DB local và UAT trình duyệt với dữ liệu thật; đối chiếu/import danh sách mã máy từ Google Sheet sau khi duyệt ánh xạ. Không nhập cột mật khẩu từ sheet tài khoản.
+- [ ] Sau UAT mới quyết định áp migration production và triển khai; hiện chưa đẩy `main`.
+
+Cập nhật gần nhất: 30/11/2026.

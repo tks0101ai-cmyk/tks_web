@@ -7,6 +7,10 @@
 <link rel="icon" type="image/jpeg" href="/Logo.jpg">
 <script>
   (function(){
+    if(location.protocol === 'file:'){
+      location.replace('./assets-preview.html');
+      return;
+    }
     try{ document.documentElement.dataset.theme = localStorage.getItem('tks-dashboard-theme') === 'light' ? 'light' : 'dark'; }
     catch(err){ document.documentElement.dataset.theme = 'dark'; }
     document.documentElement.style.visibility = 'hidden';
@@ -19,6 +23,7 @@
 <script src="/shared/motion.js?v=20261111-calm-1" defer></script>
   <link rel="stylesheet" href="/shared/search-clear.css?v=20261009-1">
   <link rel="stylesheet" href="/shared/detail-panel.css?v=20261016">
+  <link rel="stylesheet" href="/humanresources/assets.css?v=20261130-6">
 <style>
   .hr-wrap{ width:100%; margin:0 auto; }
   .hr-header{ margin-bottom:20px; }
@@ -925,6 +930,10 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><line x1="10" y1="9" x2="8" y2="9"></line></svg>
             Quy định công ty
           </button>
+          <button type="button" class="hr-subnav-item" data-subtab="assets" role="tab" aria-selected="false" onclick="switchHrSubtab('assets')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="M8 21h8M12 17v4"></path></svg>
+            Quản lý tài sản
+          </button>
           <button type="button" class="hr-subnav-item active" data-subtab="leave" role="tab" aria-selected="true" onclick="switchHrSubtab('leave')">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
             Nghỉ phép
@@ -1520,9 +1529,28 @@
             </div>
           </section>
         </div>
+        <div class="hr-subtab-panel" id="hrSubtab-assets" role="tabpanel">
+          <div class="asset-heading">
+            <div><span class="asset-eyebrow">HỒ SƠ NHÂN SỰ</span><h3>Thiết bị &amp; tài khoản</h3><p>Mỗi dòng là một nhân sự. Mở hồ sơ để xem thiết bị, tài khoản và lịch sử bàn giao.</p></div>
+            <div class="asset-heading-actions"><button type="button" class="asset-btn" id="assetInventoryButton">Danh mục thiết bị</button><button type="button" class="asset-btn asset-btn-primary asset-manage" id="assetAddButton">+ Thêm thiết bị</button></div>
+          </div>
+          <div class="asset-workspace">
+            <div class="asset-filters">
+              <label class="asset-search"><span aria-hidden="true">⌕</span><input id="assetSearch" type="search" placeholder="Tìm nhân sự, mã máy hoặc tài khoản" autocomplete="off" aria-label="Tìm nhân sự"></label>
+              <select id="assetBranch" aria-label="Cơ sở"><option value="">Mọi cơ sở</option><option value="hanoi">Hà Nội</option><option value="saigon">Sài Gòn</option></select>
+              <select id="assetStatus" aria-label="Trạng thái nhân sự"><option value="">Mọi nhân sự</option><option value="active">Đang làm việc</option><option value="former">Không còn làm việc</option></select>
+              <select id="assetHolder" aria-label="Thiết bị"><option value="">Mọi hồ sơ</option><option value="assigned">Có thiết bị</option><option value="empty">Chưa có thiết bị</option></select>
+              <label class="asset-trash-toggle"><input id="assetTrash" type="checkbox"> Xem thùng rác thiết bị</label>
+            </div>
+            <div class="asset-list" id="assetList" aria-live="polite"></div>
+            <button type="button" class="asset-btn asset-more" id="assetMore" hidden>Xem thêm</button>
+          </div>
+        </div>
       </div>
     </main>
   </div>
+
+  <div class="asset-modal-overlay" id="assetModal" hidden><div class="asset-modal" role="dialog" aria-modal="true" aria-labelledby="assetModalTitle"><div id="assetDetail"></div></div></div>
 
   <div class="modal-overlay" id="selfLeaveModal" hidden>
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="selfLeaveHeading">
@@ -1923,6 +1951,7 @@
   <script src="/shared/table-align.js?v=20261017"></script>
   <script src="/shared/dateInput.js?v=20260912"></script>
   <script src="/vendor/html2pdf.bundle.min.js"></script>
+  <script src="/humanresources/assets.js?v=20261130-6" defer></script>
 
   <script>
     const THEME_STORAGE_KEY = 'tks-dashboard-theme';
@@ -3313,7 +3342,7 @@
 
     // ---------- Tab con (Nghi phep, ...) ----------
     // Tab con -> quyen tuong ung (khop requireFeature o server/hr/hrLeaveRoutes.js).
-    const HR_SUBTAB_FEATURE = { quydinh: 'hr.rules', danhsach: 'hr.employees', leave: 'hr.leave' };
+    const HR_SUBTAB_FEATURE = { quydinh: 'hr.rules', danhsach: 'hr.employees', assets: 'hr.assets.view', leave: 'hr.leave' };
     let embeddedLeaveCalendar = null;
 
     function syncLeaveCalendarSelection(){
@@ -3387,6 +3416,7 @@
       document.querySelectorAll('.hr-subtab-panel').forEach(panel => {
         panel.classList.toggle('active', panel.id === `hrSubtab-${name}`);
       });
+      if(name === 'assets' && window.HRAssets) window.HRAssets.activate(docHint, currentUser);
       updateLeaveCalendarVisibility();
       document.querySelectorAll('#tksHrGroupList .nav-item').forEach(item => {
         const active = item.dataset.hrSubtab === name;
@@ -3405,7 +3435,7 @@
         }
       }
       if(history.replaceState){
-        const slug = name === 'quydinh' ? (ruleDocState.activeSlug || ruleDocState.wantedSlug) : '';
+        const slug = name === 'quydinh' ? (ruleDocState.activeSlug || ruleDocState.wantedSlug) : (name === 'assets' ? docHint : '');
         history.replaceState(null, '', `#${name}${slug ? '/' + encodeURIComponent(slug) : ''}`);
       }
     }

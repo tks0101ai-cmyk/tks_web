@@ -1,0 +1,261 @@
+(function(){
+  'use strict';
+  const state={initialized:false,items:[],cursor:null,people:[],detail:null,selected:null,person:null,accounts:null,inventory:false,controller:null,requestId:0,user:null};
+  const $=id=>document.getElementById(id);
+  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const statusName={stock:'Trong kho',assigned:'Đang bàn giao',repair:'Đang sửa',lost:'Thất lạc',retired:'Ngừng sử dụng'};
+  const kindName={computer:'Máy tính',phone:'Điện thoại',sim:'SIM',other:'Khác'};
+  const actionName={created:'Tạo hồ sơ',edited:'Sửa thông tin',assigned:'Bàn giao',transferred:'Chuyển giao',returned:'Thu hồi',status_changed:'Đổi trạng thái',archived:'Đưa vào thùng rác',restored:'Khôi phục'};
+  const branchName=branch=>branch==='hanoi'?'Hà Nội':'Sài Gòn';
+  const date=value=>value?new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short'}).format(new Date(value)):'—';
+  const canManage=()=>state.user?.vaiTro==='Quản lý'&&!!window.TKSNav?.can('hr.assets.manage');
+  const canSecret=()=>state.user?.vaiTro==='Quản lý'&&!!window.TKSNav?.can('hr.assets.secrets');
+  const accountFields=[['imei','IMEI điện thoại'],['simOwner','Chủ SIM']];
+  const personAccountKinds=[['icloud','iCloud'],['telegram','Telegram'],['zalo','Zalo'],['email','Email'],['facebook','Facebook']];
+  async function api(path,options={}){
+    const response=await fetch('/api/hr/assets'+path,{credentials:'same-origin',...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})}});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw Object.assign(new Error(data.error||'Không thể tải dữ liệu.'),{code:data.code,status:response.status});
+    return data;
+  }
+  function toast(message,type='success'){if(typeof window.showToast==='function')window.showToast(message,type);}
+  function renderInventoryTable(){
+    const labels=['Mã máy','Nhóm','Tên thiết bị','Serial','Người đang giữ','Cơ sở','Trạng thái','Tình trạng / ghi chú','Cập nhật','IMEI điện thoại','Chủ SIM'];
+    const head='<thead><tr>'+labels.map(label=>`<th scope="col">${label}</th>`).join('')+'</tr></thead>';
+    const rows=state.items.map(asset=>{
+      const phone=asset.kind==='phone'||asset.kind==='sim';
+      const detail=asset.details||{};
+      const field=name=>phone?esc(detail[name]||'—'):'—';
+      return `<tr data-code="${esc(asset.code)}" tabindex="0" aria-label="Mở hồ sơ ${esc(asset.code)}"><td><button type="button" class="asset-code-link">${esc(asset.code)}</button></td><td>${esc(kindName[asset.kind]||'Khác')}</td><td>${esc(asset.name)}</td><td>${esc(asset.serialNumber||'—')}</td><td>${esc(asset.holderName||'—')}</td><td>${branchName(asset.branch)}</td><td><span class="asset-pill ${esc(asset.status)}">${esc(asset.deletedAt?'Thùng rác':statusName[asset.status]||asset.status)}</span></td><td>${esc(asset.conditionNote||'—')}</td><td>${esc(date(asset.updatedAt))}</td><td>${field('imei')}</td><td>${field('simOwner')}</td></tr>`;
+    }).join('');
+    $('assetList').innerHTML=`<table class="asset-grid" aria-label="Danh sách thiết bị">${head}<tbody>${rows||'<tr><td colspan="11" class="asset-grid-empty">Không có thiết bị phù hợp.</td></tr>'}</tbody></table>`;
+    $('assetMore').hidden=!state.cursor;
+  }
+  async function loadInventory(append=false){
+    if(state.controller)state.controller.abort();
+    const controller=new AbortController();state.controller=controller;const requestId=++state.requestId;
+    if(!append){state.items=[];state.cursor=null;$('assetList').innerHTML='<div class="asset-grid-loading">Đang tải danh sách thiết bị…</div>';}
+    const params=new URLSearchParams({q:'',branch:$('assetBranch').value,status:'',employeeId:'',limit:'60'});
+    if($('assetTrash').checked)params.set('deleted','true');
+    if(append&&state.cursor)params.set('cursor',state.cursor);
+    try{
+      const result=await api('?'+params,{signal:controller.signal});
+      if(requestId!==state.requestId)return;
+      state.items=append?state.items.concat(result.items):result.items;state.cursor=result.nextCursor;renderInventoryTable();
+    }catch(error){if(error.name!=='AbortError'&&requestId===state.requestId)$('assetList').innerHTML=`<div class="asset-grid-loading asset-inline-error">${esc(error.message)}</div>`;}
+  }
+  async function loadPeople(){
+    const {items}=await api('/people');state.people=items;
+    if(!state.inventory)renderPeople();
+  }
+  function renderPeople(){
+    const q=$('assetSearch').value.trim().toLocaleLowerCase('vi');
+    const branch=$('assetBranch').value,status=$('assetStatus').value,devices=$('assetHolder').value;
+    const labels=['Họ tên','Bộ phận','Chức vụ','Máy tính','Điện thoại + IMEI','SIM','iCloud','Pass iCloud','Tele','Zalo','Pass Zalo','Email','Pass Email','Facebook','Pass Facebook','Chủ SIM','Note'];
+    const deviceCodes=(person,kind)=>{
+      const matches=(person.devices||[]).filter(device=>device.kind===kind);
+      const detail=device=>kind==='phone'?[device.name,device.imei&&`IMEI ${device.imei}`].filter(Boolean).join(' · '):kind==='sim'?[device.name,device.serialNumber].filter(Boolean).join(' · '):device.name;
+      return matches.length?matches.map(device=>`<button type="button" class="asset-device-code" data-open-code="${esc(device.code)}" title="${esc([device.name,device.imei&&'IMEI '+device.imei,device.serialNumber].filter(Boolean).join(' · '))}" aria-label="Xem lịch sử ${esc(device.code)} · ${esc(device.name)}"><strong>${esc(device.code)}</strong>${detail(device)?`<small>${esc(detail(device))}</small>`:''}</button>`).join(''):'—';
+    };
+    const account=(person,kind)=>person.accountLogins?.[kind]?.login||'—';
+    const mask=(person,kind)=>person.accountLogins?.[kind]?.hasPassword?'••••':'—';
+    const rows=state.people.filter(p=>(!q||[p.name,p.department,p.id,...(p.devices||[]).flatMap(device=>[device.code,device.name]),...Object.values(p.accountLogins||{}).map(value=>value.login)].some(value=>String(value||'').toLocaleLowerCase('vi').includes(q)))&&
+      (!branch||p.branch===branch)&&(!status||(status==='active'?p.canReceive:!p.canReceive))&&
+      (!devices||(devices==='assigned'?p.assetCount>0:p.assetCount===0))).map(p=>{
+        const computers=p.devices||[];
+        const phones=computers.filter(d=>d.kind==='phone'),sims=computers.filter(d=>d.kind==='sim');
+        const noteParts=[...computers.map(d=>d.conditionNote),...Object.values(p.accountLogins||{}).map(a=>a.note)].filter(Boolean);
+        const simOwners=[...new Set(computers.map(d=>d.simOwner).filter(Boolean))].join(' · ');
+        const cells=[p.department||'—',p.jobTitle||'—',null,null,null,account(p,'icloud'),mask(p,'icloud'),account(p,'telegram'),account(p,'zalo'),mask(p,'zalo'),account(p,'email'),mask(p,'email'),account(p,'facebook'),mask(p,'facebook'),simOwners||'—',noteParts.join(' · ')||'—'];
+        return `<tr data-person="${esc(p.id)}" tabindex="0" aria-label="Mở hồ sơ ${esc(p.name)}"><td><button type="button" class="asset-code-link">${esc(p.name)}</button></td>${cells.map((value,index)=>`<td>${index>=2&&index<=4?deviceCodes(p,['computer','phone','sim'][index-2]):esc(value)}</td>`).join('')}</tr>`;
+      }).join('');
+    $('assetList').innerHTML=`<table class="asset-grid asset-person-grid" aria-label="Nhân sự, thiết bị và tài khoản"><thead><tr>${labels.map(label=>`<th>${label}</th>`).join('')}</tr></thead><tbody>${rows||'<tr><td colspan="17" class="asset-grid-empty">Không có nhân sự phù hợp.</td></tr>'}</tbody></table>`;
+    $('assetMore').hidden=true;
+  }
+  async function loadList(){await loadPeople();if(state.inventory)await loadInventory();}
+  function showModal(html){
+    $('assetDetail').innerHTML=html;$('assetModal').hidden=false;
+    $('assetModal').querySelector('.asset-modal-close').focus();
+  }
+  function closeModal(){
+    $('assetModal').hidden=true;$('assetDetail').innerHTML='';state.detail=null;state.selected=null;state.person=null;state.accounts=null;
+    if(location.hash.startsWith('#assets/')&&history.replaceState)history.replaceState(null,'','#assets');
+  }
+  function options(entries,current){return entries.map(([value,label])=>`<option value="${esc(value)}" ${value===current?'selected':''}>${esc(label)}</option>`).join('');}
+  function modalShell(title,body){return `<div class="asset-modal-head"><div><span class="asset-code">TÀI SẢN NHÂN SỰ</span><h4 id="assetModalTitle">${esc(title)}</h4></div><button type="button" class="asset-modal-close" aria-label="Đóng">✕</button></div><div class="asset-modal-body">${body}</div>`;}
+  async function openPerson(id){
+    const person=state.people.find(p=>p.id===String(id));if(!person)return;
+    state.person=person;state.selected=null;state.detail=null;
+    showModal(modalShell(person.name,'<div class="asset-grid-loading">Đang tải hồ sơ nhân sự…</div>'));
+    try{
+      const [devices,accounts]=await Promise.all([loadPersonDevices(person.id),api('/people/'+person.id+'/accounts')]);
+      if(state.person?.id!==person.id)return;
+      state.accounts=accounts;renderPerson(devices);
+    }catch(error){if(state.person?.id===person.id)showModal(modalShell(person.name,`<p class="asset-inline-error">${esc(error.message)}</p>`));}
+  }
+  async function loadPersonDevices(id){
+    const devices=[];let cursor=null;
+    do{
+      const params=new URLSearchParams({employeeId:id,limit:'60'});if(cursor)params.set('cursor',cursor);
+      const page=await api('?'+params);devices.push(...page.items);cursor=page.nextCursor;
+    }while(cursor);
+    return devices;
+  }
+  function renderPerson(devices){
+    const person=state.person,accounts=state.accounts?.items||[];
+    const deviceRows=devices.map(a=>`<tr><td><button type="button" class="asset-code-link" data-open-code="${esc(a.code)}">${esc(a.code)}</button></td><td>${esc(kindName[a.kind])}</td><td>${esc(a.name)}</td><td>${esc(a.serialNumber||'—')}</td><td>${esc(statusName[a.status])}</td></tr>`).join('');
+    const accountRows=personAccountKinds.map(([kind,label])=>{
+      const account=accounts.find(item=>item.kind===kind);
+      return `<tr><td>${esc(label)}</td><td>${esc(account?.login||'—')}</td><td>${account?.hasPassword?'<span class="asset-secret-mask">••••</span>':'—'}</td><td>${esc(account?.note||'—')}</td><td>${canManage()?`<button type="button" class="asset-btn" data-account-edit="${kind}">${account?'Sửa':'Thêm'}</button>${account?` <button type="button" class="asset-btn asset-btn-danger" data-account-delete="${kind}">Xóa</button>`:''}${account?.hasPassword&&canSecret()?` <button type="button" class="asset-btn" data-account-reveal="${kind}">Xem mật khẩu</button>`:''}`:''}</td></tr>`;
+    }).join('');
+    const events=(state.accounts?.history||[]).filter(e=>e.action!=='revealed').map(e=>`<div class="asset-event"><strong>${esc(personAccountKinds.find(([kind])=>kind===e.kind)?.[1]||e.kind)} · ${esc(e.action==='cleared'?'Xóa tài khoản':e.action==='password_changed'?'Cập nhật tài khoản / mật khẩu':'Lưu tài khoản')}</strong><time>${esc(date(e.recordedAt))} · ${esc(e.actor)}</time><p>${esc(e.oldLogin||'—')} → ${esc(e.newLogin||'—')}</p></div>`).join('');
+    showModal(modalShell(person.name,`<div class="asset-detail-meta">${esc(person.department||'—')} · ${esc(branchName(person.branch))} · ${person.canReceive?'Đang làm việc':'Không còn làm việc'}</div><div class="asset-section-heading"><h5 class="asset-section-title">Thiết bị đang giữ (${devices.length})</h5>${canManage()&&person.canReceive?'<button type="button" class="asset-btn asset-btn-primary" data-person-assign>+ Bàn giao từ kho</button>':''}</div><div class="asset-subtable"><table class="asset-grid"><thead><tr><th>Mã máy</th><th>Loại</th><th>Tên máy / thiết bị</th><th>Serial</th><th>Trạng thái</th></tr></thead><tbody>${deviceRows||'<tr><td colspan="5" class="asset-grid-empty">Chưa có thiết bị được bàn giao.</td></tr>'}</tbody></table></div><p class="asset-help">Chọn mã máy để xem toàn bộ lịch sử bàn giao của thiết bị.</p><div id="assetActionHost"></div><h5 class="asset-section-title">Tài khoản của nhân sự</h5><div class="asset-subtable"><table class="asset-grid"><thead><tr><th>Loại</th><th>Tài khoản</th><th>Mật khẩu</th><th>Ghi chú</th><th>Thao tác</th></tr></thead><tbody>${accountRows}</tbody></table></div><div id="assetSecretReveal" aria-live="polite"></div><h5 class="asset-section-title">Lịch sử tài khoản</h5><div class="asset-timeline">${events||'<p class="asset-help">Chưa có thay đổi.</p>'}</div>`));
+  }
+  async function showAvailableDevices(){
+    if(!canManage()||!state.person?.canReceive)return;
+    const host=$('assetActionHost'),person=state.person;host.innerHTML='<div class="asset-grid-loading">Đang tải thiết bị trong kho…</div>';
+    try{
+      const params=new URLSearchParams({employeeId:'unassigned',branch:person.branch,status:'stock',limit:'60'});
+      const data=await api('?'+params);if(state.person?.id!==person.id||!host.isConnected)return;
+      host.innerHTML=`<div class="asset-banner">Chọn thiết bị để bàn giao cho ${esc(person.name)}.</div><div class="asset-subtable"><table class="asset-grid"><thead><tr><th>Mã máy</th><th>Loại</th><th>Tên thiết bị</th><th>Thao tác</th></tr></thead><tbody>${data.items.map(a=>`<tr><td>${esc(a.code)}</td><td>${esc(kindName[a.kind])}</td><td>${esc(a.name)}</td><td><button type="button" class="asset-btn asset-btn-primary" data-assign-code="${esc(a.code)}" data-version="${esc(a.version)}">Bàn giao</button></td></tr>`).join('')||'<tr><td colspan="4" class="asset-grid-empty">Kho cơ sở này chưa có thiết bị sẵn sàng.</td></tr>'}</tbody></table></div>${data.nextCursor?'<p class="asset-help">Hiển thị 60 thiết bị đầu; tìm mã trong Kho thiết bị nếu chưa thấy.</p>':''}`;
+    }catch(error){if(host.isConnected)host.innerHTML=`<p class="asset-inline-error">${esc(error.message)}</p>`;}
+  }
+  async function assignAvailable(button){
+    const person=state.person;button.disabled=true;
+    try{await api('/'+encodeURIComponent(button.dataset.assignCode)+'/move',{method:'POST',body:JSON.stringify({employeeId:person.id,expectedVersion:Number(button.dataset.version)})});await loadPeople();await openPerson(person.id);toast('Đã bàn giao thiết bị.');}
+    catch(error){button.disabled=false;toast(error.message,'error');}
+  }
+  function editPersonAccount(kind){
+    const account=state.accounts?.items.find(item=>item.kind===kind);
+    const label=personAccountKinds.find(([name])=>name===kind)?.[1];if(!label)return;
+    $('assetActionHost').innerHTML=`<form id="assetPersonAccountForm" class="asset-form" data-kind="${kind}"><h5 class="asset-section-title">${account?'Sửa':'Thêm'} ${esc(label)}</h5><div class="asset-form-grid"><label>Tài khoản *<input name="login" required maxlength="200" value="${esc(account?.login||'')}"></label>${canSecret()?`<label>Mật khẩu${account?' (để trống nếu giữ nguyên)':''}<input type="password" name="password" maxlength="512" autocomplete="new-password"></label>`:''}</div><label>Ghi chú<input name="note" maxlength="1000" value="${esc(account?.note||'')}"></label><div id="assetFormError" class="asset-inline-error" role="alert"></div><div class="asset-form-actions"><button type="button" class="asset-btn" data-action="cancel">Hủy</button><button type="submit" class="asset-btn asset-btn-primary">Lưu tài khoản</button></div></form>`;
+  }
+  async function savePersonAccount(form){
+    const person=state.person,kind=form.dataset.kind;
+    const account=state.accounts?.items.find(item=>item.kind===kind),button=form.querySelector('[type="submit"]');button.disabled=true;
+    const body={login:form.elements.login.value,note:form.elements.note.value,expectedVersion:account?.version||null};
+    if(form.elements.password?.value)body.password=form.elements.password.value;
+    try{await api('/people/'+person.id+'/accounts/'+kind,{method:'PUT',body:JSON.stringify(body)});await loadPeople();await openPerson(person.id);toast('Đã lưu tài khoản.');}
+    catch(error){form.querySelector('#assetFormError').textContent=error.message;button.disabled=false;}
+  }
+  async function deletePersonAccount(kind){
+    const person=state.person,account=state.accounts?.items.find(item=>item.kind===kind);if(!account)return;
+    try{await api('/people/'+person.id+'/accounts/'+kind,{method:'DELETE',body:JSON.stringify({expectedVersion:account.version})});await loadPeople();await openPerson(person.id);toast('Đã xóa tài khoản khỏi hồ sơ.');}
+    catch(error){toast(error.message,'error');}
+  }
+  async function revealPersonAccount(kind){
+    const person=state.person,host=$('assetSecretReveal');host.textContent='Đang mở mật khẩu…';
+    try{const result=await api('/people/'+person.id+'/accounts/'+kind+'/password',{cache:'no-store'});if(state.person?.id!==person.id)return;host.textContent=result.value;host.className='asset-secret-reveal';setTimeout(()=>{if(host.isConnected)host.textContent='';},20000);}
+    catch(error){if(host.isConnected)host.textContent=error.message;}
+  }
+  function phoneInputs(details={}){
+    return `<fieldset class="asset-phone-fields" data-phone-fields><legend>Điện thoại / SIM</legend><div class="asset-form-grid">${accountFields.map(([field,label])=>`<label>${label}<input name="details.${field}" value="${esc(details[field])}" maxlength="200" autocomplete="off"></label>`).join('')}</div></fieldset>`;
+  }
+  function syncPhoneFields(form){
+    const section=form.querySelector('[data-phone-fields]');if(!section)return;
+    const kind=form.querySelector('[name="kind"]')?.value;
+    const visible=kind==='phone'||kind==='sim';section.hidden=!visible;
+    section.querySelectorAll('input').forEach(input=>{input.disabled=!visible;});
+  }
+  function createForm(){
+    showModal(modalShell('Thêm thiết bị',`<p class="asset-banner">Mã máy là khóa tra cứu duy nhất và không thể đổi sau khi tạo.</p><form id="assetCreateForm" class="asset-form"><div class="asset-form-grid"><label>Mã máy *<input name="code" maxlength="64" required autocomplete="off"></label><label>Tên thiết bị *<input name="name" maxlength="200" required></label><label>Nhóm<select name="kind">${options(Object.entries(kindName))}</select></label><label>Cơ sở<select name="branch">${options([['hanoi','Hà Nội'],['saigon','Sài Gòn']])}</select></label><label>Serial<input name="serialNumber" maxlength="120"></label><label>Tình trạng / ghi chú<input name="conditionNote" maxlength="1000"></label></div>${phoneInputs()}<div class="asset-inline-error" id="assetFormError" role="alert"></div><div class="asset-form-actions"><button type="button" class="asset-btn asset-modal-close">Hủy</button><button type="submit" class="asset-btn asset-btn-primary">Thêm thiết bị</button></div></form>`));
+    syncPhoneFields($('assetCreateForm'));
+  }
+  function eventHtml(event){return `<div class="asset-event"><strong>${esc(actionName[event.action]||event.action)}${event.toName?' · '+esc(event.toName):''}</strong><time>${esc(date(event.recordedAt))} · ${esc(event.actor)}</time>${event.fromName?`<p>Từ: ${esc(event.fromName)}</p>`:''}${event.note?`<p>${esc(event.note)}</p>`:''}</div>`;}
+  function renderDetail(){
+    const {asset,history:events}=state.detail;
+    const actions=canManage()?(asset.deletedAt?'<button type="button" class="asset-btn asset-btn-primary" data-action="restore">Khôi phục</button>':`<button type="button" class="asset-btn" data-action="edit">Sửa</button><button type="button" class="asset-btn asset-btn-primary" data-action="${asset.holderEmployeeId?'transfer':'assign'}">${asset.holderEmployeeId?'Chuyển giao':'Bàn giao'}</button>${asset.holderEmployeeId?'<button type="button" class="asset-btn" data-action="return">Thu hồi</button>':'<button type="button" class="asset-btn" data-action="status">Đổi trạng thái</button><button type="button" class="asset-btn asset-btn-danger" data-action="archive">Đưa vào thùng rác</button>'}`):'';
+    const phone=asset.kind==='phone'||asset.kind==='sim';
+    const phoneFacts=phone?`<h5 class="asset-section-title">Điện thoại / SIM</h5><div class="asset-facts">${accountFields.map(([field,label])=>`<div class="asset-fact"><span>${label}</span><strong>${esc(asset.details?.[field]||'—')}</strong></div>`).join('')}</div>`:'';
+    showModal(modalShell(asset.code+' · '+asset.name,`${state.person?'<button type="button" class="asset-btn" data-person-back>← Hồ sơ nhân sự</button>':''}<div class="asset-detail-meta"><span class="asset-pill ${esc(asset.status)}">${esc(asset.deletedAt?'Thùng rác':statusName[asset.status])}</span><span>${esc(kindName[asset.kind])} · ${branchName(asset.branch)}</span></div><div class="asset-facts"><div class="asset-fact"><span>Người đang giữ</span><strong>${esc(asset.holderName||'Chưa bàn giao')}</strong></div><div class="asset-fact"><span>Serial</span><strong>${esc(asset.serialNumber||'—')}</strong></div><div class="asset-fact"><span>Tình trạng / ghi chú</span><strong>${esc(asset.conditionNote||'—')}</strong></div><div class="asset-fact"><span>Cập nhật</span><strong>${esc(date(asset.updatedAt))}</strong></div></div>${phoneFacts}<div class="asset-actions">${actions}</div><div id="assetActionHost"></div><h5 class="asset-section-title">Lịch sử thiết bị</h5><div class="asset-timeline" id="assetTimeline">${events.map(eventHtml).join('')}</div>${state.detail.nextEventCursor?'<button type="button" class="asset-btn asset-more" id="assetHistoryMore">Xem lịch sử cũ hơn</button>':''}`));
+  }
+  async function openCode(code){
+    state.selected=code;showModal(modalShell('Đang mở hồ sơ…','<div class="asset-grid-loading">Đang tải lịch sử thiết bị…</div>'));
+    try{const detail=await api('/'+encodeURIComponent(code));if(state.selected!==code)return;state.detail=detail;renderDetail();
+      if(location.hash.startsWith('#assets')&&history.replaceState)history.replaceState(null,'','#assets/'+encodeURIComponent(code));
+    }catch(error){if(state.selected===code)showModal(modalShell('Lỗi mở hồ sơ',`<p class="asset-inline-error">${esc(error.message)}</p>`));}
+  }
+  async function showAction(action){
+    const asset=state.detail.asset;const host=$('assetActionHost');let fields='';
+    if(action==='edit')fields=`<div class="asset-form-grid"><label>Tên thiết bị *<input name="name" value="${esc(asset.name)}" required maxlength="200"></label><label>Nhóm<select name="kind">${options(Object.entries(kindName),asset.kind)}</select></label><label>Serial<input name="serialNumber" value="${esc(asset.serialNumber)}" maxlength="120"></label><label>Tình trạng / ghi chú<input name="conditionNote" value="${esc(asset.conditionNote)}" maxlength="1000"></label></div>${phoneInputs(asset.details)}`;
+    else if(action==='assign'||action==='transfer'){
+      const people=state.people.filter(p=>p.branch===asset.branch&&p.canReceive!==false&&p.id!==asset.holderEmployeeId);
+      fields=`<label>Nhân sự nhận thiết bị<select name="employeeId" required><option value="">Chọn nhân sự…</option>${options(people.map(p=>[p.id,p.name+' · '+p.department]))}</select></label>`;
+    }else if(action==='status')fields=`<label>Trạng thái<select name="status">${options(['stock','repair','lost','retired'].filter(s=>s!==asset.status).map(s=>[s,statusName[s]]))}</select></label>`;
+    else fields=`<p class="asset-banner">${action==='archive'?'Hồ sơ sẽ chuyển vào thùng rác; lịch sử bàn giao vẫn được giữ và có thể khôi phục.':action==='restore'?'Khôi phục hồ sơ vào danh sách đang quản lý.':'Thu hồi thiết bị về kho.'}</p>`;
+    host.innerHTML=`<form id="assetActionForm" class="asset-form" data-action="${esc(action)}">${fields}<label>Ghi chú<textarea name="note" maxlength="1000" placeholder="Tình trạng, phụ kiện, lý do…"></textarea></label><div class="asset-inline-error" id="assetFormError" role="alert"></div><div class="asset-form-actions"><button type="button" class="asset-btn" data-action="cancel">Hủy</button><button type="submit" class="asset-btn asset-btn-primary">${action==='archive'?'Đưa vào thùng rác':action==='restore'?'Khôi phục':'Lưu'}</button></div></form>`;
+    syncPhoneFields($('assetActionForm'));
+  }
+  function formBody(form){
+    const values=Object.fromEntries(new FormData(form));
+    const details={};
+    for(const [name,value] of Object.entries(values)){
+      if(name.startsWith('details.')){details[name.slice(8)]=value;delete values[name];}
+    }
+    if(form.id==='assetCreateForm'||form.dataset.action==='edit')values.details=details;
+    return values;
+  }
+  async function submitForm(form){
+    const button=form.querySelector('[type="submit"]');button.disabled=true;
+    const body=formBody(form);const create=form.id==='assetCreateForm';
+    const action=form.dataset.action;const asset=state.detail?.asset;
+    if(!create){body.expectedVersion=asset.version;if(action==='return')body.employeeId=null;}
+    const path=create?'':'/'+encodeURIComponent(asset.code)+(action==='edit'?'':action==='assign'||action==='transfer'||action==='return'?'/move':'/'+action);
+    try{
+      await api(path,{method:create?'POST':action==='edit'?'PATCH':'POST',body:JSON.stringify(body)});
+      closeModal();await loadList();
+      toast(create?'Đã thêm thiết bị.':action==='archive'?'Đã đưa thiết bị vào thùng rác.':action==='restore'?'Đã khôi phục thiết bị.':'Đã lưu thiết bị và lịch sử.');
+    }catch(error){$('assetFormError').textContent=error.message;button.disabled=false;}
+  }
+  function bind(){
+    let timer;
+    $('assetSearch').addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(()=>{if(!state.inventory)renderPeople();},180);});
+    $('assetBranch').addEventListener('change',()=>state.inventory?loadInventory():renderPeople());
+    for(const id of ['assetStatus','assetHolder'])$(id).addEventListener('change',renderPeople);
+    $('assetTrash').addEventListener('change',()=>loadInventory());
+    $('assetMore').addEventListener('click',()=>loadInventory(true));
+    $('assetInventoryButton').addEventListener('click',()=>{
+      state.inventory=!state.inventory;
+      $('assetInventoryButton').textContent=state.inventory?'← Danh sách nhân sự':'Danh mục thiết bị';
+      for(const id of ['assetStatus','assetHolder','assetTrash'])$(id).hidden=state.inventory?id!=='assetTrash':id==='assetTrash';
+      $('assetSearch').hidden=state.inventory;
+      if(state.inventory)loadInventory();else renderPeople();
+    });
+    $('assetAddButton').addEventListener('click',createForm);
+    $('assetList').addEventListener('click',event=>{const device=event.target.closest('[data-open-code]');if(device){openCode(device.dataset.openCode);return;}const row=event.target.closest('tr[data-person],tr[data-code]');if(row){if(row.dataset.person)openPerson(row.dataset.person);else openCode(row.dataset.code);}});
+    $('assetList').addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&event.target.matches('tr[data-person],tr[data-code]')){event.preventDefault();if(event.target.dataset.person)openPerson(event.target.dataset.person);else openCode(event.target.dataset.code);}});
+    $('assetModal').addEventListener('click',event=>{
+      if(event.target===$('assetModal')||event.target.closest('.asset-modal-close')){closeModal();return;}
+      if(event.target.closest('[data-person-back]')){openPerson(state.person.id);return;}
+      if(event.target.closest('[data-person-assign]')){showAvailableDevices();return;}
+      const assignButton=event.target.closest('[data-assign-code]');
+      if(assignButton){assignAvailable(assignButton);return;}
+      const deviceCode=event.target.closest('[data-open-code]')?.dataset.openCode;
+      if(deviceCode){openCode(deviceCode);return;}
+      const accountEdit=event.target.closest('[data-account-edit]')?.dataset.accountEdit;
+      if(accountEdit){editPersonAccount(accountEdit);return;}
+      const accountDelete=event.target.closest('[data-account-delete]')?.dataset.accountDelete;
+      if(accountDelete){deletePersonAccount(accountDelete);return;}
+      const accountReveal=event.target.closest('[data-account-reveal]')?.dataset.accountReveal;
+      if(accountReveal){revealPersonAccount(accountReveal);return;}
+      if(event.target.id==='assetHistoryMore'){
+        const button=event.target;button.disabled=true;
+        api('/'+encodeURIComponent(state.selected)+'/events?beforeId='+encodeURIComponent(state.detail.nextEventCursor)).then(data=>{state.detail.history.push(...data.items);state.detail.nextEventCursor=data.nextCursor;$('assetTimeline').insertAdjacentHTML('beforeend',data.items.map(eventHtml).join(''));button.hidden=!data.nextCursor;button.disabled=false;}).catch(error=>{button.disabled=false;toast(error.message,'error');});return;
+      }
+      const action=event.target.closest('[data-action]')?.dataset.action;
+      if(action==='cancel')$('assetActionHost').innerHTML='';
+      else if(action)showAction(action).catch(error=>toast(error.message,'error'));
+    });
+    $('assetModal').addEventListener('change',event=>{if(event.target.name==='kind')syncPhoneFields(event.target.form);});
+    $('assetModal').addEventListener('submit',event=>{
+      if(event.target.id==='assetCreateForm'||event.target.id==='assetActionForm'){event.preventDefault();submitForm(event.target);}
+      if(event.target.id==='assetPersonAccountForm'){event.preventDefault();savePersonAccount(event.target);}
+    });
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('assetModal').hidden)closeModal();});
+  }
+  window.HRAssets={activate(code,user){
+    state.user=user||state.user;$('assetAddButton').hidden=!canManage();
+    if(!state.initialized){state.initialized=true;bind();$('assetTrash').hidden=true;loadPeople().then(()=>{if(code)openCode(code);}).catch(error=>toast(error.message,'error'));}
+    else if(code&&code!==state.selected)openCode(code);
+  }};
+})();

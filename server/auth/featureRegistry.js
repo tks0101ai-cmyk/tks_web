@@ -141,6 +141,9 @@ const FEATURES = Object.freeze([
   { key: 'hr.rules.manage', groupKey: 'hr', label: 'Tải lên / gỡ tài liệu quy định', roles: MANAGER_ONLY },
   { key: 'hr.employees', groupKey: 'hr', label: 'Danh sách nhân sự', roles: INTERNAL_ROLES },
   { key: 'hr.employees.manage', groupKey: 'hr', label: 'Thêm / sửa nhân sự, đổi trạng thái làm việc (cần Danh sách nhân sự)', roles: MANAGER_ONLY, requires: 'hr.employees' },
+  { key: 'hr.assets.view', groupKey: 'hr', label: 'Xem thiết bị và lịch sử bàn giao', roles: INTERNAL_ROLES },
+  { key: 'hr.assets.manage', groupKey: 'hr', label: 'Quản lý thiết bị và bàn giao (cần quyền xem)', roles: MANAGER_ONLY, requires: 'hr.assets.view' },
+  { key: 'hr.assets.secrets', groupKey: 'hr', label: 'Xem / đổi mật khẩu tài khoản thiết bị (cần quyền quản lý thiết bị)', roles: MANAGER_ONLY, requires: 'hr.assets.manage' },
   { key: 'hr.leave', groupKey: 'hr', label: 'Nghỉ phép (xem)', roles: ALL_ROLES },
   { key: 'hr.leave.manage', groupKey: 'hr', label: 'Duyệt nghỉ phép', roles: MANAGER_ONLY },
 
@@ -202,7 +205,7 @@ const PAGE_FEATURES = Object.freeze([
   // (chi co bang Du kien hang ve) van dang nhap vao trang cu (Vong doi don / Nhan su), nhung van MO duoc /reports.
   { path: '/reports', href: '/reports/', anyOf: ANY_REPORTS_FEATURES, landingAnyOf: ANY_REPORTS_FEATURES.filter(k => k !== 'reports.products.expected') },
   { path: '/shipment/lifecycle', href: '/shipment/lifecycle/', anyOf: ['shipment.lifecycle'] },
-  { path: '/humanresources', href: '/humanresources/', anyOf: ['hr.rules', 'hr.employees', 'hr.leave', 'hr.leave.submit'] },
+  { path: '/humanresources', href: '/humanresources/', anyOf: ['hr.rules', 'hr.employees', 'hr.assets.view', 'hr.leave', 'hr.leave.submit'] },
   {path:'/thu-mua/dat-hang',href:'/thu-mua/dat-hang/',anyOf:['purchase.orders','purchase.containers','purchase.view']},
   { path: '/vt-positions', href: '/vt-positions/', anyOf: ['stockLocationsV2.view'] },
   // Sơ đồ kho HN / SG: cùng quyền xem với VT (mọi vai trò kể cả Khách), trang tĩnh không có API.

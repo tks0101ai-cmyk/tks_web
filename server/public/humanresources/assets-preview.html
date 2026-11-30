@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Xem trước · Quản lý tài sản · TOKOSI</title>
+<link rel="stylesheet" href="./assets.css">
+<style>
+:root{--bg:#0b1220;--panel-2:#1e293b;--glass-panel:rgba(15,23,42,.9);--border:#334155;--text:#f1f5f9;--muted:#94a3b8;--blue:#3b82f6;--green:#34d399;--amber:#fbbf24;--red:#fb7185;--accent-blue-18:rgba(59,130,246,.18);--font-display:'Be Vietnam Pro',Inter,Arial,sans-serif;--font-body:Inter,Arial,sans-serif;--font-data:'IBM Plex Mono',Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 85% -10%,#193561 0,transparent 36%),var(--bg);color:var(--text);font-family:var(--font-body)}
+.preview-top{border-bottom:1px solid var(--border);background:rgba(15,23,42,.75)}.preview-top-inner{max-width:1480px;margin:auto;min-height:62px;padding:0 26px;display:flex;align-items:center;justify-content:space-between;gap:15px}.preview-brand{font-weight:800;font-size:16px;letter-spacing:.04em}.preview-brand b{color:var(--blue)}.preview-label{font-size:11px;font-weight:700;color:var(--muted);border:1px solid var(--border);border-radius:99px;padding:7px 10px}
+.preview-main{max-width:1480px;margin:0 auto;padding:28px 26px 56px}.preview-path{font-size:11px;color:var(--muted);margin-bottom:18px}.preview-path b{color:var(--text)}.preview-tabs{display:flex;gap:8px;border-bottom:1px solid var(--border);margin-bottom:22px}.preview-tabs span{padding:10px 14px;color:var(--muted);font-size:12px;font-weight:700}.preview-tabs .active{color:var(--text);border-bottom:2px solid var(--blue)}.preview-note{display:flex;gap:8px;align-items:center;border:1px solid var(--border);border-radius:10px;background:var(--glass-panel);padding:10px 12px;font-size:11px;color:var(--muted);margin-bottom:20px}.preview-dot{width:7px;height:7px;background:var(--green);border-radius:50%;flex:none}
+.preview-toast{position:fixed;bottom:24px;right:24px;background:#144a37;border:1px solid var(--green);border-radius:10px;color:#fff;padding:12px 16px;font-size:12px;box-shadow:0 12px 30px #0005;z-index:5}
+[hidden]{display:none!important}
+@media(max-width:580px){.preview-top-inner,.preview-main{padding-left:14px;padding-right:14px}.preview-label{display:none}.preview-tabs{overflow:auto;white-space:nowrap}}
+</style>
+</head>
+<body>
+<header class="preview-top"><div class="preview-top-inner"><div class="preview-brand"><b>T</b> TOKOSI <span style="font-weight:500;color:var(--muted)">Dashboard</span></div><span class="preview-label">BẢN XEM TRƯỚC · DỮ LIỆU MINH HỌA</span></div></header>
+<main class="preview-main"><div class="preview-path">TKS / Nhân sự / <b>Quản lý tài sản</b></div><div class="preview-tabs"><span>Danh sách nhân sự</span><span>Quy định công ty</span><span class="active">Quản lý tài sản</span><span>Nghỉ phép</span></div>
+<div class="preview-note"><span class="preview-dot"></span>Dữ liệu minh họa trong phiên này. Mở một nhân sự để xem thiết bị và tài khoản; bấm mã máy để xem lịch sử bàn giao.</div>
+<div id="hrSubtab-assets">
+  <div class="asset-heading"><div><span class="asset-eyebrow">HỒ SƠ NHÂN SỰ</span><h3>Thiết bị &amp; tài khoản</h3><p>Mỗi dòng là một nhân sự. Mở hồ sơ để xem thiết bị, tài khoản và lịch sử bàn giao.</p></div><div class="asset-heading-actions"><button type="button" class="asset-btn" id="assetInventoryButton">Danh mục thiết bị</button><button type="button" class="asset-btn asset-btn-primary" id="assetAddButton">+ Thêm thiết bị</button></div></div>
+  <div class="asset-workspace"><div class="asset-filters"><label class="asset-search"><span aria-hidden="true">⌕</span><input id="assetSearch" type="search" placeholder="Tìm nhân sự, mã máy hoặc tài khoản" autocomplete="off" aria-label="Tìm nhân sự"></label><select id="assetBranch" aria-label="Cơ sở"><option value="">Mọi cơ sở</option><option value="hanoi">Hà Nội</option><option value="saigon">Sài Gòn</option></select><select id="assetStatus" aria-label="Trạng thái nhân sự"><option value="">Mọi nhân sự</option><option value="active">Đang làm việc</option><option value="former">Không còn làm việc</option></select><select id="assetHolder" aria-label="Thiết bị"><option value="">Mọi hồ sơ</option><option value="assigned">Có thiết bị</option><option value="empty">Chưa có thiết bị</option></select><label class="asset-trash-toggle"><input id="assetTrash" type="checkbox"> Xem thùng rác thiết bị</label></div><div class="asset-list" id="assetList" aria-live="polite"></div><button type="button" class="asset-btn asset-more" id="assetMore" hidden>Xem thêm</button></div>
+</div></main>
+<div class="asset-modal-overlay" id="assetModal" hidden><div class="asset-modal" role="dialog" aria-modal="true" aria-labelledby="assetModalTitle"><div id="assetDetail"></div></div></div>
+<div class="preview-toast" id="previewToast" hidden></div>
+<script>
+// Dữ liệu và API giả chỉ dành cho file xem trước; trang thật vẫn dùng PostgreSQL.
+const samplePeople=[{id:'1',name:'Nguyễn Minh Anh',department:'Kế toán',jobTitle:'Kế toán viên',branch:'hanoi'},{id:'2',name:'Trần Quốc Bảo',department:'Kho',jobTitle:'Nhân viên kho',branch:'hanoi'},{id:'3',name:'Lê Thu Hà',department:'Sale',jobTitle:'Nhân viên kinh doanh',branch:'saigon'}];
+const sampleNow='2026-11-30T09:00:00+07:00';
+const sampleAssets=[
+  {code:'TKS-LAP-001',name:'MacBook Air M2',kind:'computer',branch:'hanoi',serialNumber:'C02X7Y1',conditionNote:'Máy tốt · kèm sạc',status:'assigned',holderEmployeeId:'1',version:2,updatedAt:sampleNow},
+  {code:'TKS-LAP-002',name:'Dell Latitude 5440',kind:'computer',branch:'hanoi',serialNumber:'DL5440-19',conditionNote:'Máy tốt',status:'assigned',holderEmployeeId:'2',version:2,updatedAt:sampleNow},
+  {code:'TKS-PHN-003',name:'iPhone 13',kind:'phone',branch:'saigon',serialNumber:'F2LQ9P1',conditionNote:'Pin 86%',status:'assigned',holderEmployeeId:'3',version:2,updatedAt:sampleNow,details:{imei:'350000000000003',simOwner:'SIM công ty'}},
+  {code:'TKS-LAP-004',name:'Lenovo ThinkPad E14',kind:'computer',branch:'hanoi',serialNumber:'LNV-E14-04',conditionNote:'Đã kiểm tra',status:'stock',holderEmployeeId:null,version:1,updatedAt:sampleNow},
+  {code:'TKS-SIM-005',name:'SIM công ty 05',kind:'sim',branch:'saigon',serialNumber:'',conditionNote:'',status:'stock',holderEmployeeId:null,version:1,updatedAt:sampleNow},
+  {code:'TKS-LAP-006',name:'HP ProBook 450',kind:'computer',branch:'hanoi',serialNumber:'HPB-450-06',conditionNote:'Đang thay pin',status:'repair',holderEmployeeId:null,version:2,updatedAt:sampleNow}
+];
+const sampleModels=['Dell Latitude 5420','MacBook Pro 14','Lenovo ThinkPad T14','HP EliteBook 840','Samsung Galaxy A54','iPhone 14','SIM công ty','Dell OptiPlex 7010'];
+for(let i=7;i<=26;i++){
+  const kind=i%8===5||i%8===6?'phone':i%8===7?'sim':'computer';
+  const holderEmployeeId=i%4===0?null:String(i%3+1);
+  sampleAssets.push({code:'TKS-'+(kind==='sim'?'SIM':kind==='phone'?'PHN':'LAP')+'-'+String(i).padStart(3,'0'),
+    name:sampleModels[(i-7)%sampleModels.length],kind,branch:holderEmployeeId==='3'?'saigon':'hanoi',
+    serialNumber:kind==='sim'?'':('SN-'+String(i).padStart(5,'0')),conditionNote:i%5===0?'Kèm sạc và hộp':'Máy hoạt động tốt',
+    status:holderEmployeeId?'assigned':'stock',holderEmployeeId,version:holderEmployeeId?2:1,updatedAt:sampleNow,
+    details:kind==='phone'?{imei:'3500000000'+String(i).padStart(5,'0'),simOwner:'SIM công ty'}:kind==='sim'?{simOwner:'SIM công ty'}:{}});
+}
+const sampleAccounts=new Map([['1',[{kind:'email',login:'minhanh@example.test',note:'Tài khoản công việc',hasPassword:true,version:1,updatedAt:sampleNow},{kind:'zalo',login:'0900 000 001',note:'',hasPassword:false,version:1,updatedAt:sampleNow}]],['2',[]],['3',[{kind:'icloud',login:'lethuha@example.test',note:'',hasPassword:false,version:1,updatedAt:sampleNow}]]]);
+const sampleAccountPasswords=new Map([['1:email','demo-only-secret']]);
+const sampleAccountHistory=new Map(samplePeople.map(p=>[p.id,[]]));
+const sampleHistory=new Map(sampleAssets.map(a=>[a.code,[{id:'1',action:'created',actor:'Quản lý thiết bị',fromName:'',toName:'',note:'Tạo hồ sơ thiết bị',recordedAt:sampleNow},...(a.holderEmployeeId?[{id:'2',action:'assigned',actor:'Quản lý thiết bị',fromName:'',toName:samplePeople.find(p=>p.id===a.holderEmployeeId).name,note:'Bàn giao đủ phụ kiện',recordedAt:sampleNow}]:[])].reverse()]));
+window.TKSNav={can:key=>['hr.assets.manage','hr.assets.view','hr.assets.secrets'].includes(key)};
+window.showToast=function(message){const box=document.getElementById('previewToast');box.textContent=message;box.hidden=false;setTimeout(()=>box.hidden=true,2800)};
+window.fetch=async function(input, options={}){
+  const url=new URL(String(input),'https://preview.local');const path=decodeURIComponent(url.pathname.replace(/^\/api\/hr\/assets/,''));const method=options.method||'GET';
+  const payload=options.body?JSON.parse(options.body):{};let data={};let status=200;
+  const output=a=>({...a,details:a.details||{},holderName:samplePeople.find(p=>p.id===String(a.holderEmployeeId))?.name||''});
+  const reject=(code,error,http)=>{data={code,error};status=http};
+  const code=path.split('/')[1];const asset=sampleAssets.find(a=>a.code===code);
+  if(method==='GET' && path==='/people') data={items:samplePeople.map(p=>({...p,canReceive:true,devices:sampleAssets.filter(a=>!a.deletedAt&&a.holderEmployeeId===p.id).map(a=>({code:a.code,kind:a.kind,name:a.name,serialNumber:a.serialNumber,imei:a.details?.imei||'',simOwner:a.details?.simOwner||'',conditionNote:a.conditionNote})),assetCount:sampleAssets.filter(a=>!a.deletedAt&&a.holderEmployeeId===p.id).length,accountLogins:Object.fromEntries(sampleAccounts.get(p.id).map(a=>[a.kind,{login:a.login,hasPassword:a.hasPassword,note:a.note}])),accountCount:sampleAccounts.get(p.id).length})),unassignedCount:sampleAssets.filter(a=>!a.deletedAt&&!a.holderEmployeeId).length};
+  else if(path.startsWith('/people/')&&path.includes('/accounts')){
+    const parts=path.split('/'),personId=parts[2],kind=parts[4];
+    const accounts=sampleAccounts.get(personId);
+    if(!accounts)reject('EMPLOYEE_NOT_FOUND','Không tìm thấy nhân sự.',404);
+    else if(method==='GET'&&!kind)data={items:accounts,history:sampleAccountHistory.get(personId)};
+    else if(method==='GET'&&parts[5]==='password'){
+      const value=sampleAccountPasswords.get(personId+':'+kind);
+      if(value)data={value};else reject('SECRET_NOT_FOUND','Chưa có mật khẩu.',404);
+    }else if(method==='PUT'&&kind){
+      const before=accounts.find(a=>a.kind===kind);
+      if((before?.version||null)!==(payload.expectedVersion||null))reject('ACCOUNT_CHANGED','Tài khoản đã thay đổi.',409);
+      else {const next={kind,login:payload.login,note:payload.note,hasPassword:payload.password?true:!!before?.hasPassword,version:(before?.version||0)+1,updatedAt:new Date().toISOString()};
+        if(before)accounts.splice(accounts.indexOf(before),1,next);else accounts.push(next);
+        if(payload.password)sampleAccountPasswords.set(personId+':'+kind,payload.password);
+        sampleAccountHistory.get(personId).unshift({id:String(Date.now()),kind,action:'saved',oldLogin:before?.login||'',newLogin:next.login,actor:'Quản lý thiết bị',recordedAt:next.updatedAt});data={account:next};}
+    }else if(method==='DELETE'&&kind){const before=accounts.find(a=>a.kind===kind);if(!before||before.version!==payload.expectedVersion)reject('ACCOUNT_CHANGED','Tài khoản đã thay đổi.',409);else{accounts.splice(accounts.indexOf(before),1);sampleAccountPasswords.delete(personId+':'+kind);sampleAccountHistory.get(personId).unshift({id:String(Date.now()),kind,action:'cleared',oldLogin:before.login,newLogin:'',actor:'Quản lý thiết bị',recordedAt:new Date().toISOString()});data={ok:true};}}
+  }
+  else if(method==='GET' && path===''){
+    const q=(url.searchParams.get('q')||'').toLocaleLowerCase('vi');const filter=url.searchParams.get('status')||'';const branch=url.searchParams.get('branch')||'';const employeeId=url.searchParams.get('employeeId')||'';const deleted=url.searchParams.get('deleted')==='true';
+    data={items:sampleAssets.filter(a=>(!q||[a.code,a.name,a.serialNumber,output(a).holderName].some(v=>v.toLocaleLowerCase('vi').includes(q)))&&(!filter||a.status===filter)&&(!branch||a.branch===branch)&&(!employeeId||(employeeId==='unassigned'?!a.holderEmployeeId:a.holderEmployeeId===employeeId))&&!!a.deletedAt===deleted).sort((a,b)=>a.code.localeCompare(b.code)).map(output),nextCursor:null};
+  }else if(method==='GET' && path.endsWith('/events')) data={items:[],nextCursor:null};
+  else if(method==='GET' && asset) data={asset:output(asset),history:sampleHistory.get(code)||[],nextEventCursor:null};
+  else if(method==='POST' && path===''){
+    const newCode=String(payload.code||'').trim().toUpperCase();
+    if(sampleAssets.some(a=>a.code===newCode)) reject('ASSET_EXISTS','Mã máy đã tồn tại.',409);
+    else {const fresh={code:newCode,name:payload.name,kind:payload.kind,branch:payload.branch,serialNumber:payload.serialNumber||'',conditionNote:payload.conditionNote||'',details:payload.details||{},status:'stock',holderEmployeeId:null,version:1,updatedAt:new Date().toISOString()};sampleAssets.unshift(fresh);sampleHistory.set(newCode,[{id:'1',action:'created',actor:'Quản lý thiết bị',fromName:'',toName:'',note:'',recordedAt:fresh.updatedAt}]);data={asset:output(fresh)};}
+  }else if(asset && ['POST','PATCH'].includes(method)){
+    if(Number(payload.expectedVersion)!==asset.version)reject('ASSET_CHANGED','Thiết bị đã thay đổi. Mở lại hồ sơ.',409);
+    else {const old=output(asset);let action='edited';if(path.endsWith('/move')){asset.holderEmployeeId=payload.employeeId||null;asset.status=asset.holderEmployeeId?'assigned':'stock';action=asset.holderEmployeeId?(old.holderEmployeeId?'transferred':'assigned'):'returned';}
+      else if(path.endsWith('/status')){asset.status=payload.status;action='status_changed';}
+      else if(path.endsWith('/archive')){if(asset.holderEmployeeId)reject('ASSET_ASSIGNED','Thu hồi thiết bị trước khi đưa vào thùng rác.',400);else{asset.deletedAt=new Date().toISOString();action='archived';}}
+      else if(path.endsWith('/restore')){asset.deletedAt=null;action='restored';}
+      else {asset.name=payload.name;asset.kind=payload.kind;asset.serialNumber=payload.serialNumber||'';asset.conditionNote=payload.conditionNote||'';asset.details=payload.details||{};}
+      if(status===200){asset.version++;asset.updatedAt=new Date().toISOString();sampleHistory.get(code).unshift({id:String(asset.version),action,actor:'Quản lý thiết bị',fromName:old.holderName,toName:output(asset).holderName,note:payload.note||'',recordedAt:asset.updatedAt});data={asset:output(asset)};}}
+  }else reject('NOT_FOUND','Không tìm thấy thiết bị.',404);
+  return {ok:status>=200&&status<300,status,json:async()=>data};
+};
+</script>
+<script src="./assets.js"></script>
+<script>window.HRAssets.activate(null,{vaiTro:'Quản lý'});</script>
+</body>
+</html>
