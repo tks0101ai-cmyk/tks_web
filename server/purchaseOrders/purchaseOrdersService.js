@@ -894,7 +894,8 @@ function createPurchaseOrdersService({ pool=getPool(), project=projectContainers
       const activeRegions=new Set(requestedRegions.length?(await client.query('SELECT id::text AS id FROM purchase_regions WHERE id=ANY($1::bigint[]) AND is_active=true',[requestedRegions])).rows.map(row=>row.id):[]);
       if(requestedRegions.some(id=>!activeRegions.has(id)))throw fail(400,'REGION_INVALID','Vùng không còn hoạt động.');
       const defaultRegionId=targetId==null&&normalized.some(row=>!row.regionId)?await ensureAaRegion(client):null,keys=await allocateKeys(client,normalized.length),records=normalized.map((row,index)=>{const record={row_key:keys[index],root_key:keys[index],container_id:targetId,region_id:targetId==null?(row.regionId||defaultRegionId):target.region_id};writable.forEach(column=>{const value=column.k==='buyerEmployeeId'?row.buyerEmployeeId:plans[index].values[column.k];record[snake(column.k)]=value??(column.k==='productName'?'':null)});return record});
-      const inserted=await insertMany(client,records),saved=(await client.query(`SELECT ${MEASURED_ROW_SQL} FROM purchase_orders p LEFT JOIN shipping_measures sm ON sm.code_key=lower(btrim(p.product_code)) WHERE p.id=ANY($1::bigint[]) ORDER BY p.id`,[inserted.map(row=>row.id)])).rows.map(jsRow);
+      // Insert in reverse so the newest-first table view matches paste order while row codes stay assigned top-to-bottom.
+      const inserted=await insertMany(client,records.slice().reverse()),saved=(await client.query(`SELECT ${MEASURED_ROW_SQL} FROM purchase_orders p LEFT JOIN shipping_measures sm ON sm.code_key=lower(btrim(p.product_code)) WHERE p.id=ANY($1::bigint[]) ORDER BY array_position($2::text[],p.row_key)`,[inserted.map(row=>row.id),keys])).rows.map(jsRow);
       await audit(client,user,'bulk_create',{rows:saved.map(row=>({rowKey:row.rowKey,productCode:row.productCode}))});return {changed:true,value:{rows:saved,count:saved.length}};
     })},
     releaseKey,
