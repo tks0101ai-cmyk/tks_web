@@ -18,6 +18,7 @@ const { startSpecialDayNotifySchedule } = require('./notifications/specialDayNot
 const { startLeaveBellSchedule } = require('./hr/hrLeaveBellNotifier');
 const { startSaleNotifySchedule } = require('./vatRequests/saleNotifier');
 const { ensureHrInsuranceSchema } = require('./db/ensureHrInsuranceSchema');
+const { ensureHrAssetsSchema } = require('./db/ensureHrAssetsSchema');
 const { ensurePurchaseSchema } = require('./db/ensurePurchaseSchema');
 
 process.on('uncaughtException', (err) => {
@@ -153,6 +154,10 @@ async function startServer() {
   // The HR write path requires insurance_number. Apply only this additive
   // migration before accepting requests; do not run other pending migrations.
   if (CONFIG.SUPABASE_DB_URL) await ensureHrInsuranceSchema();
+  // Initialize only the HR asset schema. Other pending migrations are untouched.
+  if (CONFIG.SUPABASE_DB_URL) await ensureHrAssetsSchema().catch(error => {
+    console.error('[HR assets] Schema initialization unavailable:', { migration: error.migration || '0150_hr_assets.sql', code: error.code || 'INITIALIZATION_FAILED', message: error.message || '' });
+  });
   // Additive purchase tables only. Schema failures must not take down other modules.
   if (CONFIG.SUPABASE_DB_URL) await ensurePurchaseSchema().catch(error => {
     console.error('[Purchase] Schema initialization unavailable:', { migration: error.migration || '', code: error.code || 'INITIALIZATION_FAILED', message: error.message || '' });

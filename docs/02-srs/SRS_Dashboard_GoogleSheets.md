@@ -1370,7 +1370,7 @@ Mục 1 tab Hàng hóa hiển thị Tồn VAT thực (Gộp VAT I) và Tồn VAT
 NFR: mọi chức năng VAT dùng snapshot PostgreSQL chung do worker hiện có làm mới 5 phút; mở/xem/tìm/sắp xếp/xuất không gọi Sheets. Request được giới hạn theo workbook và chia sẻ metadata; cập nhật thủ công coalesce/cooldown 60 giây và không vượt backoff. Lỗi giữ bản trước; cảnh báo cũ sau 5 phút hoặc lỗi; quá 6 giờ ngừng sử dụng tồn VAT. Công bố nguyên tử sau kiểm tra công thức/số/sụt dòng, bảo toàn thuật toán Nháp VAT và quyền các API hiện có. Giao diện dùng table-controls, hỗ trợ Light/Dark và màn hình nhỏ.
 
 Cập nhật gần nhất: 26/11/2026.
-### Thiết bị & bàn giao — bản local 30/11/2026
+### Quản lý tài sản — 30/11/2026
 
 - `GET /api/hr/assets` tìm kiếm/phân trang theo mã, tên, serial, nhân sự; `GET /api/hr/assets/:code` đọc hồ sơ và 50 sự kiện mới nhất; `GET /api/hr/assets/:code/events` phân trang sự kiện cũ.
 - Quản lý được cấp `hr.assets.manage` tạo/sửa và chuyển trạng thái, bàn giao/chuyển giao/thu hồi, đưa vào thùng rác/khôi phục. Chỉ đưa máy đã thu hồi vào thùng rác. Mọi ghi nhận có `expectedVersion`; xung đột trả 409, không ghi đè thay đổi mới.

@@ -854,6 +854,7 @@ Cập nhật gần nhất: 26/11/2026.
 - [x] Tab Nhân sự lấy người làm dòng chính; hồ sơ người liệt kê thiết bị và tài khoản, kho thiết bị là màn hình phụ. Chọn mã máy mở lịch sử; thông báo chuông cho nhân sự có tài khoản liên kết; thùng rác giữ lịch sử.
 - [x] Mỗi người tối đa một tài khoản mỗi loại, tài khoản độc lập thiết bị; mật khẩu che mặt nạ, quyền xem bí mật riêng, mã hóa và nhật ký truy cập. Điện thoại/SIM chỉ giữ IMEI/chủ SIM; máy tính chỉ cần tên máy ngoài thông tin chung.
 - [ ] Chạy migration trên DB local và UAT trình duyệt với dữ liệu thật; đối chiếu/import danh sách mã máy từ Google Sheet sau khi duyệt ánh xạ. Không nhập cột mật khẩu từ sheet tài khoản.
-- [ ] Sau UAT mới quyết định áp migration production và triển khai; hiện chưa đẩy `main`.
+- [x] Migration `0150` được áp riêng trong transaction khi web khởi động; không chạy các migration khác đang chờ.
+- [ ] Cấu hình `HR_ASSET_SECRET_KEY` base64 32 byte trên môi trường chạy trước khi mở lưu/xem mật khẩu; UAT với tài khoản thật và nhập danh sách mã máy sau khi duyệt ánh xạ.
 
 Cập nhật gần nhất: 30/11/2026.

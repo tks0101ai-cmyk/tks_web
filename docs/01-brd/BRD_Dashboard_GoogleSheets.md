@@ -762,7 +762,7 @@ Sale cần thấy lượng VAT còn thuộc công ty và lượng còn dùng đ�
 Để không tăng tải lên workbook nặng, worker Render hiện có đọc một bản chung mỗi 5 phút, các trang sử dụng dữ liệu đã lưu trong PostgreSQL. Người xem được biết thời điểm và tình trạng dữ liệu; không diễn giải bản cũ thành tồn thời gian thực hoặc biến dữ liệu thiếu thành 0. Không thay đổi nghiệp vụ giữ chỗ/chốt đơn trong đợt này.
 
 Cập nhật gần nhất: 26/11/2026.
-### Quản lý thiết bị nhân sự — bản local 30/11/2026
+### Quản lý tài sản trong module Nhân sự — 30/11/2026
 
 Quản lý tạo hồ sơ bằng mã máy duy nhất, theo dõi thiết bị trong kho/đang bàn giao/đang sửa/thất lạc/ngừng sử dụng, bàn giao hoặc thu hồi một phía và tra cứu lịch sử theo mã máy, người giữ, thời gian. Nhân sự có tài khoản liên kết chỉ nhận thông báo chuông, không phải xác nhận. Dữ liệu thiết bị lưu PostgreSQL, không phụ thuộc Google Sheets trong luồng sử dụng.
 

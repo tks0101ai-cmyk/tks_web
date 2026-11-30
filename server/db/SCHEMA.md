@@ -1125,8 +1125,8 @@ vat_sheet_snapshot chứa đúng một dòng (id INTEGER PK CHECK id=1):
 Bật RLS, REVOKE PUBLIC và anon/authenticated/reporting_readonly nếu tồn tại. Không có grant dữ liệu VAT raw cho client; backend áp quyền từng API hiện có. Số lượng trong bundle là chuỗi raw có định dạng để giữ đúng hợp đồng các parser cũ; không thêm cột tiền/số lượng INTEGER hoặc FLOAT vào bảng nghiệp vụ. Không đổi bảng tồn/đơn/giữ chỗ KiotViet. Rollback: db/rollbacks/0146_vat_sheet_snapshot.down.sql, chỉ sau khi dừng job mới và quay consumer về bản trước.
 
 Cập nhật gần nhất: 26/11/2026.
-## Migration 0150 — Thiết bị và bàn giao nhân sự (local, 30/11/2026)
+## Migration 0150 — Quản lý tài sản theo nhân sự (30/11/2026)
 
-`0150_hr_assets.sql` tạo `hr_assets` (mã máy là khóa chính, người đang giữ, trạng thái, thùng rác), `hr_asset_events` (lịch sử bàn giao), `hr_person_accounts` (khóa `(employee_id, kind)` đảm bảo mỗi người chỉ một tài khoản mỗi loại; mật khẩu mã hóa) và `hr_person_account_events` (lịch sử sửa/xem tài khoản). Trigger khóa sửa/xóa lịch sử và đổi mã máy; kiểm trạng thái phải khớp người giữ. Chỉ chạy migration trên DB local/test trước khi mở tab. Chưa áp production.
+`0150_hr_assets.sql` tạo `hr_assets` (mã máy là khóa chính, người đang giữ, trạng thái, thùng rác), `hr_asset_events` (lịch sử bàn giao), `hr_person_accounts` (khóa `(employee_id, kind)` đảm bảo mỗi người chỉ một tài khoản mỗi loại; mật khẩu mã hóa) và `hr_person_account_events` (lịch sử sửa/xem tài khoản). Trigger khóa sửa/xóa lịch sử và đổi mã máy; kiểm trạng thái phải khớp người giữ. `ensureHrAssetsSchema.js` áp dụng riêng migration này trong một transaction khi server khởi động, có advisory lock để tránh nhiều instance chạy cùng lúc; không chạy các migration khác đang chờ.
 
 Cập nhật gần nhất: 30/11/2026.

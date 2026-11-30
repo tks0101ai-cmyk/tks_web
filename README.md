@@ -726,4 +726,4 @@ server/
 
 Thiết kế và quy trình tích hợp: [VAT stock design](docs/superpowers/specs/2026-11-25-vat-stock-design.md). Chỉ áp migration 0146 đã duyệt sau khi tích hợp nền mã mới; không chạy tràn migration đang chờ. Triển khai worker, đợi snapshot đầu thành công rồi chuyển web consumer.
 
-Cập nhật gần nhất: 30/11/2026 — bản local Thiết bị & tài khoản quản lý theo nhân sự (`0150`).
+Cập nhật gần nhất: 30/11/2026 — Quản lý tài sản trong module Nhân sự; migration `0150` tự áp riêng khi server khởi động.
