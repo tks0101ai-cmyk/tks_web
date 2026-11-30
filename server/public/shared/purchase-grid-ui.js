@@ -44,7 +44,7 @@
    else if(['Delete','Backspace'].includes(e.key)&&cells().length>1){run(cells().map(c=>({...c,raw:''})),'Xóa vùng');e.preventDefault();e.stopPropagation()}
    else if(e.key==='Escape'&&cells().length>1){anchor=focus=null;paint();e.preventDefault();e.stopPropagation()}
   },true);
-  return {paint,paste,select:choose,clear:clearSelection,selectedCells:cells,applySelectedColumnValue,get selection(){return {anchor,focus}},destroy(){doc.removeEventListener('mouseup',finish);doc.removeEventListener('mousemove',moveDrag);doc.removeEventListener('mousedown',clearSelectionOutside,true);if(autoScrollFrame!==null)(doc.defaultView.cancelAnimationFrame||doc.defaultView.clearTimeout).call(doc.defaultView,autoScrollFrame);status.remove()}};
+  return {paint,paste,select:choose,clear:clearSelection,selectedCells:cells,applySelectedColumnValue,isDragSelectionClick:()=>moved&&cells().length>1,get selection(){return {anchor,focus}},destroy(){doc.removeEventListener('mouseup',finish);doc.removeEventListener('mousemove',moveDrag);doc.removeEventListener('mousedown',clearSelectionOutside,true);if(autoScrollFrame!==null)(doc.defaultView.cancelAnimationFrame||doc.defaultView.clearTimeout).call(doc.defaultView,autoScrollFrame);status.remove()}};
  }
  return {create};
 });
