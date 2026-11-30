@@ -111,7 +111,7 @@ test('container status chips share the first orders toolbar row and all requeste
   assert.equal(toolbar.querySelector('#containerStatusBoard')?.parentElement, toolbar);
   assert.deepEqual(
     [...doc.querySelectorAll('#pageSize option')].map(option => option.value),
-    ['10', '50', '100', '150', '200']
+    ['10', '50', '100', '150', '200', '300', '400', '500']
   );
 });
 
