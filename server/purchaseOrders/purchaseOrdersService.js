@@ -471,7 +471,7 @@ function createPurchaseOrdersService({ pool=getPool(), project=projectContainers
     if(!changes||typeof changes!=='object'||Array.isArray(changes))throw fail(400,'PLAN_INVALID','Thay đổi không hợp lệ.');
     if(Object.keys(changes).some(k=>!['contId','regionId'].includes(k)&&!writable.some(c=>c.k===k)&&!overrideByKey.has(k)))throw fail(400,'FIELD_NOT_WRITABLE','Trường không được sửa.');
     const normal=Object.fromEntries(Object.entries(changes).filter(([k])=>writable.some(c=>c.k===k)||k==='contId'||k==='regionId'));
-    await resolveEmployee(client,normal,raw);const current=jsRow(raw),rowChanges=Object.fromEntries(Object.entries(normal).filter(([key])=>key!=='regionId'));
+    await resolveEmployee(client,normal,raw);const current=jsRow(raw),rowChanges=Object.fromEntries(Object.entries(normal).filter(([key,value])=>key!=='regionId'&&String(value??'')!==String(current[key]??'')));
     // A partial edit must not disturb an omitted price; carry the stored value
     // through because prepareRows is shared with the snapshot import planner.
     if(!Object.hasOwn(rowChanges,'unitPriceCny'))rowChanges.unitPriceCny=current.unitPriceCny;
