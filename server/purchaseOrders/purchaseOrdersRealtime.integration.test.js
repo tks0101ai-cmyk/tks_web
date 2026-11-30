@@ -10,7 +10,7 @@ function instance(store,events=new EventEmitter()){
 }
 async function until(fn){for(let i=0;i<100;i++){if(fn())return;await new Promise(r=>setTimeout(r,5))}assert.fail('timed out waiting for realtime state')}
 test('two clients on independent instances observe committed DB revision; reconnect resyncs and cleanup removes resources',async t=>{
- let revision='1:1';const presence=new Set();const store={async touch(id){presence.add(id);return {users:[{id:'u',name:'Buyer'}],version:revision}},async remove(id){presence.delete(id)}};
+ let revision='1:1';const presence=new Set();const store={async touch(id){presence.add(id);return {users:[{id:'u',name:'Buyer'}],version:revision}},async snapshot(){return {users:[{id:'u',name:'Buyer'}],version:revision}},async remove(id){presence.delete(id)}};
  const a=instance(store),b=instance(store),one=a.connect(),two=b.connect();t.after(()=>{one.close();two.close()});await tick();
  assert.match(one.chunks.join(''),/"revision":"1:1"/);assert.match(two.chunks.join(''),/"revision":"1:1"/);
  revision='3:2';await until(()=>[one,two].every(p=>p.chunks.join('').includes('3:2')));
