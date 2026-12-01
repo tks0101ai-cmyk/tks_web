@@ -179,7 +179,7 @@
 /* Keep the search field inside its grid track, even when shared search-clear wraps its input. */
 #hrSubtab-assets .asset-filters{grid-template-columns:minmax(0,1.55fr) repeat(3,minmax(0,.9fr)) max-content max-content;column-gap:10px}
 #hrSubtab-assets .asset-filters>*{box-sizing:border-box;min-width:0}
-#hrSubtab-assets .asset-search{box-sizing:border-box;width:100%;min-width:0;overflow:visible}
+#hrSubtab-assets .asset-search{box-sizing:border-box;width:100%;min-width:0;padding-right:10px;overflow:visible}
 #hrSubtab-assets .asset-search>.tks-search-wrap{box-sizing:border-box;width:0;max-width:100%;min-width:0;flex:1 1 0}
 #hrSubtab-assets .asset-search>.tks-search-wrap>input{box-sizing:border-box;width:100%;max-width:100%;min-width:0}
 #hrSubtab-assets .asset-filters>select{box-sizing:border-box;width:100%;max-width:100%;min-width:0;justify-self:stretch}
