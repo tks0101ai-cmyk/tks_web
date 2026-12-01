@@ -32,9 +32,11 @@ test('standalone preview manages accounts per person and retains device history'
   assert.ok(widths[0]<=240&&widths[1]<=150&&widths[2]<=180);
   assert.equal(doc.querySelectorAll('tr[data-person]').length,3);
   assert.ok(doc.querySelector('[data-person="1"] td.emp-name-cell.employee-text'));
+  assert.equal(doc.querySelector('[data-person="1"] td.emp-name-cell').title,'Nguyễn Minh Anh');
   assert.ok(doc.querySelector('[data-person="1"] td:nth-child(2).employee-text'));
-  assert.ok(doc.querySelector('[data-person="1"] td:nth-child(3) .asset-role-label'));
-  assert.equal(doc.querySelector('.asset-person-grid .emp-pill'),null);
+  assert.ok(doc.querySelector('[data-person="1"] td:nth-child(3) .emp-pill'));
+  assert.equal(doc.querySelector('[data-person="1"] [data-account-kind="email"]').previousElementSibling.title,'minhanh@example.test');
+  assert.ok(doc.querySelector('.asset-person-grid .emp-pill'));
   assert.match(css,/asset-person-grid tbody tr,#hrSubtab-assets \.asset-person-grid tbody tr:nth-child\(even\)\{background:var\(--asset-surface\)\}/);
   assert.equal(personGrid.querySelectorAll('[data-account-secret]').length,1);
   const mainPassword=personGrid.querySelector('[data-account-kind="email"]');mainPassword.click();await wait();
@@ -67,6 +69,7 @@ test('standalone preview manages accounts per person and retains device history'
   doc.querySelector('.asset-modal-close').click();
   doc.getElementById('assetInventoryButton').click();await wait();
   assert.equal(doc.querySelectorAll('tr[data-code]').length,26);
+  assert.equal(doc.querySelector('[data-code="TKS-PHN-003"] td:nth-child(3)').title,'iPhone 13');
   doc.querySelector('[data-code="TKS-PHN-003"]').click();await wait();
   assert.match(doc.querySelector('#assetDetail').textContent,/350000000000003/);
   dom.window.close();
