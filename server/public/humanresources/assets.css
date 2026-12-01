@@ -82,7 +82,8 @@
 #hrSubtab-assets .asset-workspace{border-radius:15px;box-shadow:0 12px 34px rgba(0,0,0,.08)}
 #hrSubtab-assets .asset-filters{grid-template-columns:minmax(170px,1.55fr) repeat(3,minmax(105px,.9fr)) auto auto;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--asset-inset) 50%,var(--asset-surface))}
 #hrSubtab-assets .asset-search{align-self:center;display:flex;align-items:center;position:relative;min-width:0;height:34px;margin:0;transform:none;line-height:normal}
-#hrSubtab-assets .asset-search span{left:11px;top:4px;font-size:21px;line-height:26px;pointer-events:none}
+#hrSubtab-assets .asset-search>span[aria-hidden="true"]{position:absolute;left:11px;top:4px;font-size:21px;line-height:26px;pointer-events:none}
+#hrSubtab-assets .asset-search>.tks-search-wrap{position:relative;display:block;flex:1 1 0%;width:auto;min-width:0;height:34px}
 #hrSubtab-assets .asset-search input,#hrSubtab-assets .asset-filters select{box-sizing:border-box;align-self:center;height:34px;min-height:34px;margin:0;border-radius:8px;background:var(--asset-surface);font-size:11px;line-height:normal;transition:border-color .16s ease,box-shadow .16s ease}
 #hrSubtab-assets .asset-search input{display:block;width:100%;min-width:0}
 #hrSubtab-assets .asset-search input{padding:7px 9px 7px 34px}
