@@ -172,7 +172,7 @@
 .asset-form label{gap:7px;font-size:11px}
 .asset-form :is(input,select,textarea){min-height:40px;border-radius:9px}
 .asset-form textarea{min-height:78px}
-.asset-inline-error{padding:9px 11px;border:1px solid color-mix(in srgb,var(--red) 35%,transparent);border-radius:9px;background:color-mix(in srgb,var(--red) 8%,transparent)}
+.asset-inline-error:not(:empty){padding:9px 11px;border:1px solid color-mix(in srgb,var(--red) 35%,transparent);border-radius:9px;background:color-mix(in srgb,var(--red) 8%,transparent)}
 #hrSubtab-assets .asset-grid-loading{min-height:160px;display:grid;place-items:center}
 #hrSubtab-assets .asset-grid-empty{height:150px}
 
