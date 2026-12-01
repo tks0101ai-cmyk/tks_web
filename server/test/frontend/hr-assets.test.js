@@ -16,7 +16,7 @@ test('asset tab starts with people, then opens device history safely',async()=>{
   const asset={code:'TKS-01',name:'<img src=x onerror=alert(1)>',kind:'computer',branch:'hanoi',serialNumber:'S1',conditionNote:'',status:'assigned',holderEmployeeId:'1',holderName:'Alice',version:1,updatedAt:'2026-11-30T00:00:00Z'};
   window.fetch=async url=>{
     calls.push(String(url));const u=String(url);
-    const data=u.endsWith('/people')?{items:[{id:'1',name:'Alice',department:'Kho',branch:'hanoi',assetCount:1,accountCount:1,canReceive:true,devices:[{code:'TKS-01',kind:'computer',name:asset.name}],accountLogins:{email:{login:'alice@example.test',hasPassword:false}}}]}:
+    const data=u.endsWith('/people')?{items:[{id:'1',name:'Alice',department:'Kho',branch:'hanoi',assetCount:1,accountCount:1,canReceive:true,devices:[{code:'TKS-01',kind:'computer',name:asset.name}],accountLogins:{email:{login:'alice@example.test',hasPassword:false}}},{id:'2',name:'Bob',department:'Sale',branch:'hanoi',assetCount:0,accountCount:0,canReceive:true,devices:[],accountLogins:{}}]}:
       u.endsWith('/people/1/accounts')?{items:[{kind:'email',login:'alice@example.test',note:'',hasPassword:false,version:1}],history:[]}:
       u.endsWith('/TKS-01')?{asset,history:[{id:'1',action:'created',actor:'Manager',fromName:'',toName:'',note:'',recordedAt:'2026-11-30T00:00:00Z'}],nextEventCursor:null}:
       {items:[asset],nextCursor:null};
@@ -27,16 +27,19 @@ test('asset tab starts with people, then opens device history safely',async()=>{
   await new Promise(resolve=>setTimeout(resolve,15));
   assert.equal(calls.length,1);
   assert.equal(doc.getElementById('assetAddButton').hidden,true);
-  assert.equal(doc.querySelectorAll('.asset-grid tbody tr[data-person]').length,1);
+  assert.equal(doc.querySelectorAll('.asset-grid tbody tr[data-person]').length,2);
   assert.match(doc.querySelector('[data-person="1"] td:nth-child(4)').textContent,/TKS-01/);
-  const departmentFilter=doc.querySelector('[data-asset-column-filter="1"]');
-  assert.ok(departmentFilter);
-  departmentFilter.value='finance';departmentFilter.dispatchEvent(new window.Event('input',{bubbles:true}));
-  assert.equal(doc.querySelector('[data-person="1"]').hidden,true);
-  assert.equal(doc.getElementById('assetPeopleCount').textContent,'0');
-  departmentFilter.value='kho';departmentFilter.dispatchEvent(new window.Event('input',{bubbles:true}));
-  assert.equal(doc.querySelector('[data-person="1"]').hidden,false);
-  assert.equal(doc.getElementById('assetPeopleCount').textContent,'1');
+  assert.equal(doc.querySelectorAll('[data-asset-column-filter]').length,0);
+  const sortName=doc.querySelector('[data-asset-sort="0"]');
+  assert.ok(sortName);assert.equal(sortName.closest('th').getAttribute('aria-sort'),'none');
+  sortName.click();
+  assert.equal(doc.querySelector('.asset-person-grid tbody tr[data-person]').dataset.person,'1');
+  assert.equal(doc.querySelector('.asset-person-grid thead th').getAttribute('aria-sort'),'ascending');
+  doc.querySelector('[data-asset-sort="0"]').click();
+  assert.equal(doc.querySelector('.asset-person-grid tbody tr[data-person]').dataset.person,'2');
+  assert.equal(doc.querySelector('.asset-person-grid thead th').getAttribute('aria-sort'),'descending');
+  const assetsCss=fs.readFileSync(path.join(__dirname,'../../public/humanresources/assets.css'),'utf8');
+  assert.match(assetsCss,/#hrSubtab-assets \.asset-person-grid thead th\{position:sticky;top:0/);
   doc.querySelector('[data-person="1"] [data-open-code="TKS-01"]').click();await new Promise(resolve=>setTimeout(resolve,15));
   assert.equal(doc.querySelector('#assetModalTitle').textContent,'TKS-01 · '+asset.name);
   assert.equal(doc.querySelector('#assetDetail img'),null);

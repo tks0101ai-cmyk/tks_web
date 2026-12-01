@@ -1,6 +1,6 @@
 (function(){
   'use strict';
-  const state={initialized:false,items:[],cursor:null,people:[],detail:null,selected:null,person:null,accounts:null,inventory:false,controller:null,requestId:0,user:null,columnFilters:[]};
+  const state={initialized:false,items:[],cursor:null,people:[],detail:null,selected:null,person:null,accounts:null,inventory:false,controller:null,requestId:0,user:null,sort:{index:-1,direction:0}};
   const $=id=>document.getElementById(id);
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const statusName={stock:'Trong kho',assigned:'Đang bàn giao',repair:'Đang sửa',lost:'Thất lạc',retired:'Ngừng sử dụng'};
@@ -82,6 +82,17 @@
     let hash=0;for(const char of key)hash=(hash*31+char.charCodeAt(0))>>>0;
     return hash%8;
   }
+  function personSortValue(person,index){
+    const devices=person.devices||[];
+    const accountKinds=['icloud','telegram','zalo','email','facebook'];
+    if(index===0)return person.name||'';
+    if(index===1)return person.department||'';
+    if(index===2)return person.jobTitle||'';
+    if(index>=3&&index<=5){const kind=['computer','phone','sim'][index-3];return devices.filter(device=>device.kind===kind).map(device=>[device.code,device.name,device.imei,device.serialNumber].filter(Boolean).join(' ')).join(' ');}
+    if(index>=6&&index<=10)return person.accountLogins?.[accountKinds[index-6]]?.login||'';
+    if(index===11)return [...new Set(devices.map(device=>device.simOwner).filter(Boolean))].join(' · ');
+    return [...new Set([...devices.map(device=>device.conditionNote),...Object.values(person.accountLogins||{}).map(account=>account.note)].map(value=>String(value||'').trim()).filter(Boolean))].join(' · ');
+  }
   function renderPeople(){
     const q=$('assetSearch').value.trim().toLocaleLowerCase('vi');
     const branch=$('assetBranch').value,status=$('assetStatus').value,devices=$('assetHolder').value;
@@ -97,6 +108,7 @@
     const filteredPeople=state.people.filter(p=>(!q||[p.name,p.department,p.id,...(p.devices||[]).flatMap(device=>[device.code,device.name]),...Object.values(p.accountLogins||{}).map(value=>value.login)].some(value=>String(value||'').toLocaleLowerCase('vi').includes(q)))&&
       (!branch||p.branch===branch)&&(!status||(status==='active'?p.canReceive:!p.canReceive))&&
       (!devices||(devices==='assigned'?p.assetCount>0:p.assetCount===0)));
+    if(state.sort.direction){const {index,direction}=state.sort;filteredPeople.sort((a,b)=>personSortValue(a,index).localeCompare(personSortValue(b,index),'vi',{numeric:true,sensitivity:'base'})*direction);}
     $('assetRegisterTitle').textContent='Danh sách tài sản';$('assetPeopleCount').textContent=String(filteredPeople.length);
     const rows=filteredPeople.map(p=>{
         const computers=p.devices||[];
@@ -105,10 +117,7 @@
         const noteText=noteParts.join(' · ')||'—';
         const cells=[p.department||'—',p.jobTitle||'—',null,null,null,accountCell(p,'icloud'),accountCell(p,'telegram'),accountCell(p,'zalo'),accountCell(p,'email'),accountCell(p,'facebook'),simOwners||'—',noteText];
         const accountKinds=['icloud','telegram','zalo','email','facebook'];
-        const deviceSearch=(kind,list)=>list.filter(device=>device.kind===kind).flatMap(device=>[device.code,device.name,device.serialNumber,device.imei]).filter(Boolean).join(' ');
-        const searchValues=[p.name,p.department,p.jobTitle,deviceSearch('computer',computers),deviceSearch('phone',computers),deviceSearch('sim',computers),p.accountLogins?.icloud?.login,p.accountLogins?.telegram?.login,p.accountLogins?.zalo?.login,p.accountLogins?.email?.login,p.accountLogins?.facebook?.login,simOwners,noteText];
-        const filterData=searchValues.map((value,index)=>`data-filter-${index}="${esc(value||'')}"`).join(' ');
-        return `<tr data-person="${esc(p.id)}" ${filterData} tabindex="0" aria-label="Mở hồ sơ ${esc(p.name)}"><td class="employee-text emp-name-cell" title="${esc(p.name||'—')}">${esc(p.name)||'—'}</td>${cells.map((value,index)=>{
+        return `<tr data-person="${esc(p.id)}" tabindex="0" aria-label="Mở hồ sơ ${esc(p.name)}"><td class="employee-text emp-name-cell" title="${esc(p.name||'—')}">${esc(p.name)||'—'}</td>${cells.map((value,index)=>{
           const title=index===0?p.department:index===1?p.jobTitle:index>=5&&index<=9?p.accountLogins?.[accountKinds[index-5]]?.login:index===10?simOwners:index===11?noteText:'';
           if(index===1)return `<td class="employee-text employee-wrappable" title="${esc(title||'—')}">${value&&value!=='—'?`<span class="emp-pill emp-tone-${employeeRoleTone(value)}">${esc(value)}</span>`:'—'}</td>`;
           const employeeText=index===0?' class="employee-text"':'';
@@ -118,22 +127,9 @@
     const columnWidths=[contentWidth(state.people.map(person=>person.name),240),contentWidth(state.people.map(person=>person.department),150),contentWidth(state.people.map(person=>person.jobTitle),180,34),200,200,200,190,160,190,190,190,150,220];
     const columns=`<colgroup>${columnWidths.map(width=>`<col style="width:${width}px">`).join('')}</colgroup>`;
     const tableWidth=columnWidths.reduce((total,width)=>total+width,0);
-    const headings=labels.map((label,index)=>`<th scope="col"><span class="asset-column-title">${label}</span><input type="search" class="asset-column-filter" data-asset-column-filter="${index}" value="${esc(state.columnFilters[index]||'')}" aria-label="Lọc cột ${label}" placeholder="Lọc…" autocomplete="off"></th>`).join('');
-    $('assetList').innerHTML=`<table class="asset-grid asset-person-grid" style="width:${tableWidth}px" aria-label="Nhân sự, thiết bị và tài khoản">${columns}<thead><tr>${headings}</tr></thead><tbody>${rows||'<tr><td colspan="13" class="asset-grid-empty">Không có nhân sự phù hợp.</td></tr>'}${rows?'<tr data-column-empty hidden><td colspan="13" class="asset-grid-empty">Không có nhân sự phù hợp với bộ lọc cột.</td></tr>':''}</tbody></table>`;
-    applyColumnFilters();
+    const headings=labels.map((label,index)=>{const active=state.sort.index===index,direction=active?state.sort.direction:0,aria=direction===1?'ascending':direction===-1?'descending':'none';return `<th scope="col" aria-sort="${aria}"><button type="button" class="asset-sort-button${active?' is-active':''}" data-asset-sort="${index}" aria-label="Sắp xếp ${label} ${direction===1?'giảm dần':'tăng dần'}"><span>${label}</span><span class="asset-sort-arrows" aria-hidden="true"><span class="${direction===1?'is-current':''}">▲</span><span class="${direction===-1?'is-current':''}">▼</span></span></button></th>`;}).join('');
+    $('assetList').innerHTML=`<table class="asset-grid asset-person-grid" style="width:${tableWidth}px" aria-label="Nhân sự, thiết bị và tài khoản">${columns}<thead><tr>${headings}</tr></thead><tbody>${rows||'<tr><td colspan="13" class="asset-grid-empty">Không có nhân sự phù hợp.</td></tr>'}</tbody></table>`;
     $('assetMore').hidden=true;
-  }
-  function normalizeColumnFilter(value){return String(value||'').trim().toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
-  function applyColumnFilters(){
-    const list=$('assetList');if(!list)return;
-    const filters=state.columnFilters.map(normalizeColumnFilter);
-    const rows=[...list.querySelectorAll('tr[data-person]')];let visible=0;
-    rows.forEach(row=>{
-      const matches=filters.every((filter,index)=>!filter||normalizeColumnFilter(row.getAttribute(`data-filter-${index}`)).includes(filter));
-      row.hidden=!matches;if(matches)visible++;
-    });
-    const empty=list.querySelector('[data-column-empty]');if(empty)empty.hidden=visible>0;
-    $('assetPeopleCount').textContent=String(visible);
   }
   async function loadList(){await loadPeople();if(state.inventory)await loadInventory();}
   function showModal(html){
@@ -314,9 +310,8 @@
     });
     $('assetAddButton').addEventListener('click',createForm);
     $('assetImportButton').addEventListener('click',importForm);
-    $('assetList').addEventListener('input',event=>{const input=event.target.closest('[data-asset-column-filter]');if(!input)return;state.columnFilters[Number(input.dataset.assetColumnFilter)]=input.value;applyColumnFilters();});
-    $('assetList').addEventListener('click',event=>{if(event.target.closest('[data-asset-column-filter]'))return;const secret=event.target.closest('[data-account-secret]');if(secret){toggleAccountSecret(secret);return;}const device=event.target.closest('[data-open-code]');if(device){openCode(device.dataset.openCode);return;}const row=event.target.closest('tr[data-person],tr[data-code]');if(row){if(row.dataset.person)openPerson(row.dataset.person);else openCode(row.dataset.code);}});
-    $('assetList').addEventListener('keydown',event=>{if(event.target.closest('[data-asset-column-filter]'))return;if((event.key==='Enter'||event.key===' ')&&event.target.matches('tr[data-person],tr[data-code]')){event.preventDefault();if(event.target.dataset.person)openPerson(event.target.dataset.person);else openCode(event.target.dataset.code);}});
+    $('assetList').addEventListener('click',event=>{const sort=event.target.closest('[data-asset-sort]');if(sort){const index=Number(sort.dataset.assetSort);state.sort=state.sort.index===index?{index,direction:state.sort.direction===1?-1:1}:{index,direction:1};renderPeople();return;}const secret=event.target.closest('[data-account-secret]');if(secret){toggleAccountSecret(secret);return;}const device=event.target.closest('[data-open-code]');if(device){openCode(device.dataset.openCode);return;}const row=event.target.closest('tr[data-person],tr[data-code]');if(row){if(row.dataset.person)openPerson(row.dataset.person);else openCode(row.dataset.code);}});
+    $('assetList').addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&event.target.matches('tr[data-person],tr[data-code]')){event.preventDefault();if(event.target.dataset.person)openPerson(event.target.dataset.person);else openCode(event.target.dataset.code);}});
     $('assetModal').addEventListener('click',event=>{
       if(event.target===$('assetModal')||event.target.closest('.asset-modal-close')){closeModal();return;}
       const accountSecret=event.target.closest('[data-account-secret]');
