@@ -69,7 +69,7 @@
         const cells=[p.department||'—',p.jobTitle||'—',null,null,null,account(p,'icloud'),mask(p,'icloud'),account(p,'telegram'),account(p,'zalo'),mask(p,'zalo'),account(p,'email'),mask(p,'email'),account(p,'facebook'),mask(p,'facebook'),simOwners||'—',noteParts.join(' · ')||'—'];
         return `<tr data-person="${esc(p.id)}" tabindex="0" aria-label="Mở hồ sơ ${esc(p.name)}"><td><button type="button" class="asset-code-link">${esc(p.name)}</button></td>${cells.map((value,index)=>`<td>${index>=2&&index<=4?deviceCodes(p,['computer','phone','sim'][index-2]):esc(value)}</td>`).join('')}</tr>`;
       }).join('');
-    $('assetList').innerHTML=`<table class="asset-grid asset-person-grid" aria-label="Nhân sự, thiết bị và tài khoản"><thead><tr>${labels.map(label=>`<th>${label}</th>`).join('')}</tr></thead><tbody>${rows||'<tr><td colspan="17" class="asset-grid-empty">Không có nhân sự phù hợp.</td></tr>'}</tbody></table>`;
+    $('assetList').innerHTML=`<table class="asset-grid asset-person-grid" aria-label="Nhân sự, thiết bị và tài khoản"><thead><tr>${labels.map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead><tbody>${rows||'<tr><td colspan="17" class="asset-grid-empty">Không có nhân sự phù hợp.</td></tr>'}</tbody></table>`;
     $('assetMore').hidden=true;
   }
   async function loadList(){await loadPeople();if(state.inventory)await loadInventory();}
