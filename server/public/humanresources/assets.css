@@ -145,11 +145,11 @@
 #hrSubtab-assets .asset-person-grid th:nth-child(-n+3){color:var(--muted);font-size:12.5px;font-weight:600;letter-spacing:0;text-transform:none}
 #hrSubtab-assets .asset-person-grid td:nth-child(-n+3){height:auto;padding-top:9px;padding-bottom:9px;font-size:13.5px;vertical-align:middle;text-align:left;white-space:normal;overflow-wrap:anywhere;word-break:normal}
 #hrSubtab-assets .asset-person-grid td:first-child{font-weight:600;color:var(--text)}
-#hrSubtab-assets .asset-person-grid .asset-role-label{display:inline;max-width:100%;padding:0;border-radius:0;background:none;color:inherit;font-size:13.5px;font-weight:500;line-height:inherit;white-space:normal;overflow-wrap:anywhere;vertical-align:baseline}
+#hrSubtab-assets .asset-person-grid .emp-pill{font-size:12.5px;line-height:1.3;white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
 #hrSubtab-assets .asset-person-grid tbody tr,#hrSubtab-assets .asset-person-grid tbody tr:nth-child(even){background:var(--asset-surface)}
 #hrSubtab-assets .asset-person-grid th:first-child,#hrSubtab-assets .asset-person-grid td:first-child{box-shadow:2px 0 8px rgba(0,0,0,.08);background:var(--asset-surface)}
 #hrSubtab-assets .asset-person-grid tbody tr:hover td:first-child,#hrSubtab-assets .asset-person-grid tbody tr:focus td:first-child{background:color-mix(in srgb,var(--blue) 17%,var(--asset-inset))}
-#hrSubtab-assets .asset-person-grid td:nth-child(2),#hrSubtab-assets .asset-person-grid td:nth-child(3){color:var(--muted)}
+#hrSubtab-assets .asset-person-grid td:nth-child(2),#hrSubtab-assets .asset-person-grid td:nth-child(3){color:var(--text)}
 #hrSubtab-assets .asset-person-grid td:nth-child(7),#hrSubtab-assets .asset-person-grid td:nth-child(8),#hrSubtab-assets .asset-person-grid td:nth-child(9),#hrSubtab-assets .asset-person-grid td:nth-child(10),#hrSubtab-assets .asset-person-grid td:nth-child(11){font-weight:600}
 #hrSubtab-assets .asset-code-link{font-size:12px;letter-spacing:-.01em}
 #hrSubtab-assets .asset-device-code{min-height:30px;margin:2px 4px 2px 0;padding:5px 8px;border-radius:7px;background:color-mix(in srgb,var(--blue) 6%,var(--asset-inset));transition:transform .14s ease,border-color .14s ease,background-color .14s ease}

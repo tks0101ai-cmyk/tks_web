@@ -72,6 +72,11 @@
     const {items}=await api('/people');state.people=items;
     if(!state.inventory)renderPeople();
   }
+  function employeeRoleTone(role){
+    const key=String(role||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').trim().toLowerCase();
+    let hash=0;for(const char of key)hash=(hash*31+char.charCodeAt(0))>>>0;
+    return hash%8;
+  }
   function renderPeople(){
     const q=$('assetSearch').value.trim().toLocaleLowerCase('vi');
     const branch=$('assetBranch').value,status=$('assetStatus').value,devices=$('assetHolder').value;
@@ -95,7 +100,7 @@
         const simOwners=[...new Set(computers.map(d=>d.simOwner).filter(Boolean))].join(' · ');
         const cells=[p.department||'—',p.jobTitle||'—',null,null,null,accountCell(p,'icloud'),accountCell(p,'telegram'),accountCell(p,'zalo'),accountCell(p,'email'),accountCell(p,'facebook'),simOwners||'—',noteParts.join(' · ')||'—'];
         return `<tr data-person="${esc(p.id)}" tabindex="0" aria-label="Mở hồ sơ ${esc(p.name)}"><td class="employee-text emp-name-cell">${esc(p.name)||'—'}</td>${cells.map((value,index)=>{
-          if(index===1)return `<td class="employee-text">${value?`<span class="asset-role-label">${esc(value)}</span>`:'—'}</td>`;
+          if(index===1)return `<td class="employee-text employee-wrappable">${value&&value!=='—'?`<span class="emp-pill emp-tone-${employeeRoleTone(value)}">${esc(value)}</span>`:'—'}</td>`;
           const employeeText=index===0?' class="employee-text"':'';
           return `<td${employeeText}>${index>=2&&index<=4?deviceCodes(p,['computer','phone','sim'][index-2]):value}</td>`;
         }).join('')}</tr>`;
