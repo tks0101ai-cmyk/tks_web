@@ -85,9 +85,11 @@
 #hrSubtab-assets .asset-btn:hover{transform:translateY(-1px);box-shadow:0 5px 14px rgba(0,0,0,.14)}
 #hrSubtab-assets .asset-btn:focus-visible,#hrSubtab-assets .asset-search input:focus-visible,#hrSubtab-assets .asset-filters select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 #hrSubtab-assets .asset-workspace{border-radius:15px;box-shadow:0 12px 34px rgba(0,0,0,.08)}
-#hrSubtab-assets .asset-filters{grid-template-columns:minmax(280px,2.1fr) repeat(3,minmax(150px,1fr)) auto;gap:10px;padding:13px 15px;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--asset-inset) 50%,var(--asset-surface))}
+#hrSubtab-assets .asset-filters{grid-template-columns:minmax(0,2.1fr) repeat(3,minmax(0,1fr)) auto;gap:12px;padding:13px 15px;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--asset-inset) 50%,var(--asset-surface))}
+#hrSubtab-assets .asset-search{align-self:center;min-width:0;height:39px;margin:0;transform:none}
 #hrSubtab-assets .asset-search span{left:13px;top:6px;font-size:23px;line-height:26px;pointer-events:none}
-#hrSubtab-assets .asset-search input,#hrSubtab-assets .asset-filters select{height:39px;border-radius:9px;background:var(--asset-surface);font-size:12px;transition:border-color .16s ease,box-shadow .16s ease}
+#hrSubtab-assets .asset-search input,#hrSubtab-assets .asset-filters select{box-sizing:border-box;height:39px;margin:0;border-radius:9px;background:var(--asset-surface);font-size:12px;transition:border-color .16s ease,box-shadow .16s ease}
+#hrSubtab-assets .asset-search input{display:block;width:100%;min-width:0}
 #hrSubtab-assets .asset-search input{padding-left:39px}
 #hrSubtab-assets .asset-search input:focus,#hrSubtab-assets .asset-filters select:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--accent-blue-18);outline:0}
 #hrSubtab-assets .asset-trash-toggle{padding:8px 10px;border:1px solid transparent;border-radius:9px;transition:background-color .15s ease,border-color .15s ease}
