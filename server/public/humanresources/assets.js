@@ -118,8 +118,7 @@
   function options(entries,current){return entries.map(([value,label])=>`<option value="${esc(value)}" ${value===current?'selected':''}>${esc(label)}</option>`).join('');}
   function modalShell(title,body){return `<div class="asset-modal-head"><div><span class="asset-code">TÀI SẢN NHÂN SỰ</span><h4 id="assetModalTitle">${esc(title)}</h4></div><button type="button" class="asset-modal-close" aria-label="Đóng">✕</button></div><div class="asset-modal-body">${body}</div>`;}
   function importForm(){
-    showModal(modalShell('Nhập dữ liệu tài sản từ Excel',`<p class="asset-help">Chọn file “TÀI KHOẢN HÀ NỘI.xlsx”. Hệ thống sẽ xem trước số thiết bị và tài khoản có thể thêm. Dữ liệu đang có sẽ không bị ghi đè; mật khẩu được mã hóa trước khi lưu.</p><form id="assetImportForm" class="asset-form"><label>File Excel (.xlsx)<input type="file" name="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required></label><div id="assetImportPreview" class="asset-help" aria-live="polite"></div><div id="assetImportError" class="asset-inline-error" role="alert"></div><div class="asset-form-actions"><button type="button" class="asset-btn" data-action="cancel">Hủy</button><button type="button" class="asset-btn" data-import-preview>Xem trước</button><button type="button" class="asset-btn asset-btn-primary" data-import-apply hidden>Nhập dữ liệu</button></div></form>`));
-    $('assetImportPreview').style.whiteSpace='pre-wrap';
+    showModal(modalShell('Nhập dữ liệu tài sản từ Excel',`<p class="asset-import-intro">Tải file Excel để xem trước thiết bị và tài khoản sẽ được thêm. Dữ liệu hiện có được giữ nguyên; mật khẩu sẽ được mã hóa khi lưu.</p><form id="assetImportForm" class="asset-form asset-import-form"><label class="asset-import-file"><span>Chọn file Excel</span><small>Định dạng .xlsx</small><input type="file" name="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required><span class="asset-import-file-button">Chọn tệp</span><span class="asset-import-file-name" data-import-filename>Chưa chọn tệp</span></label><section id="assetImportPreview" class="asset-import-preview" aria-live="polite"></section><div id="assetImportError" class="asset-inline-error" role="alert"></div><div class="asset-form-actions"><button type="button" class="asset-btn" data-action="cancel">Đóng</button><button type="button" class="asset-btn" data-import-preview>Xem trước</button><button type="button" class="asset-btn asset-btn-primary" data-import-apply hidden>Nhập dữ liệu</button></div></form>`));
   }
   async function sendImport(form,apply){
     const file=form.elements.file.files[0];if(!file)throw new Error('Chọn file Excel trước.');
@@ -127,11 +126,16 @@
     const response=await fetch('/api/hr/assets/import'+(apply?'?apply=1':''),{method:'POST',credentials:'same-origin',body:data});
     const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'Không thể nhập file Excel.');return result;
   }
-  function importSummary(summary){return `Có thể thêm ${summary.assets} thiết bị và ${summary.accounts} tài khoản. Đã có: ${summary.existingAssets} thiết bị, ${summary.existingAccounts} tài khoản. Bỏ qua để tránh ghi đè/xung đột: ${summary.duplicateOrConflictingAssets} thiết bị, ${summary.accountConflicts+summary.accountAlreadyDifferent} tài khoản. Chưa khớp hồ sơ nhân sự: ${summary.unmatchedAccountHolders} liên kết tài khoản, ${summary.unmatchedDeviceHolders} thiết bị; thiết bị sẽ vào kho, tài khoản sẽ chờ đối chiếu.`;}
+  function importPreviewHtml(result){
+    const summary=result.summary,unmatched=result.unmatched||[],skippedAssets=summary.duplicateOrConflictingAssets||0,skippedAccounts=(summary.accountConflicts||0)+(summary.accountAlreadyDifferent||0);
+    const metric=(label,value,detail)=>`<div class="asset-import-metric"><strong>${Number(value)||0}</strong><span>${label}</span><small>${detail}</small></div>`;
+    const names=unmatched.length?`<details class="asset-import-unmatched"><summary>Cần đối chiếu ${unmatched.length} tên nhân sự</summary><ul>${unmatched.map(item=>`<li><span>${esc(item.name)}</span><small>Dòng ${esc((item.rows||[]).join(', '))}</small></li>`).join('')}</ul></details>`:'';
+    return `<div class="asset-import-metrics">${metric('Thiết bị sẽ thêm',summary.assets,'Thiết bị mới')}${metric('Tài khoản sẽ thêm',summary.accounts,'Tài khoản mới')}${metric('Tên cần đối chiếu',(summary.unmatchedAccountHolders||0)+(summary.unmatchedDeviceHolders||0),'Liên kết nhân sự')}</div><div class="asset-import-meta"><span>Đã có: ${Number(summary.existingAssets)||0} thiết bị · ${Number(summary.existingAccounts)||0} tài khoản</span><span>Bỏ qua xung đột: ${skippedAssets} thiết bị · ${skippedAccounts} tài khoản</span></div>${(summary.unmatchedDeviceHolders||summary.unmatchedAccountHolders)?'<p class="asset-import-note">Thiết bị chưa khớp sẽ vào kho. Tài khoản chưa khớp sẽ chờ đối chiếu.</p>':''}${names}`;
+  }
   async function previewImport(button){
     const form=button.form,error=$('assetImportError'),preview=$('assetImportPreview'),apply=form.querySelector('[data-import-apply]');
-    error.textContent='';preview.textContent='Đang kiểm tra file…';button.disabled=true;apply.hidden=true;
-    try{const result=await sendImport(form,false);preview.textContent=importSummary(result.summary)+(result.unmatched?.length?`\nCần đối chiếu tên: ${result.unmatched.map(item=>`${item.name} (dòng ${item.rows.join(', ')})`).join('; ')}`:'');apply.hidden=false;}
+    error.textContent='';preview.innerHTML='<div class="asset-import-loading"><span></span>Đang kiểm tra file…</div>';button.disabled=true;apply.hidden=true;
+    try{const result=await sendImport(form,false);preview.innerHTML=importPreviewHtml(result);apply.hidden=false;}
     catch(err){preview.textContent='';error.textContent=err.message;}
     finally{button.disabled=false;}
   }
@@ -304,7 +308,14 @@
       if(event.target.closest('[data-import-preview]'))previewImport(event.target.closest('[data-import-preview]'));
       if(event.target.closest('[data-import-apply]'))applyImport(event.target.closest('[data-import-apply]'));
     });
-    $('assetModal').addEventListener('change',event=>{if(event.target.name==='kind')syncPhoneFields(event.target.form);});
+    $('assetModal').addEventListener('change',event=>{
+      if(event.target.name==='kind')syncPhoneFields(event.target.form);
+      if(event.target.matches('#assetImportForm input[type="file"]')){
+        const form=event.target.form,preview=$('assetImportPreview'),apply=form.querySelector('[data-import-apply]');
+        form.querySelector('[data-import-filename]').textContent=event.target.files[0]?.name||'Chưa chọn tệp';
+        preview.innerHTML='';$('assetImportError').textContent='';apply.hidden=true;
+      }
+    });
     $('assetModal').addEventListener('submit',event=>{
       if(event.target.id==='assetCreateForm'||event.target.id==='assetActionForm'){event.preventDefault();submitForm(event.target);}
       if(event.target.id==='assetPersonAccountForm'){event.preventDefault();savePersonAccount(event.target);}
