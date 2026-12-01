@@ -185,6 +185,11 @@
 #hrSubtab-assets .asset-filters>select{box-sizing:border-box;width:100%;max-width:100%;min-width:0;justify-self:stretch}
 @media(max-width:1350px){#hrSubtab-assets .asset-filters{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:9px}#hrSubtab-assets .asset-search{grid-column:1/-1}#hrSubtab-assets .asset-filter-actions{grid-column:span 2;min-width:0}}
 @media(max-width:650px){#hrSubtab-assets .asset-filters{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px}#hrSubtab-assets .asset-search,#hrSubtab-assets .asset-trash-toggle,#hrSubtab-assets .asset-filter-actions{grid-column:1/-1}}
+
+/* Align the wrapped search input itself to the selects, independent of label line boxes. */
+#hrSubtab-assets .asset-search{position:relative;display:block;align-self:center;height:34px;line-height:0}
+#hrSubtab-assets .asset-search>.tks-search-wrap{position:absolute;inset:0 10px 0 0;display:block;width:auto;height:34px;flex:none}
+#hrSubtab-assets .asset-search>.tks-search-wrap>input{position:absolute;inset:0;display:block;height:34px;min-height:34px;line-height:normal}
 @media(max-width:1350px){#hrSubtab-assets .asset-filters{grid-template-columns:repeat(3,minmax(0,1fr))}#hrSubtab-assets .asset-search{grid-column:1/-1}#hrSubtab-assets .asset-trash-toggle{justify-content:flex-start}#hrSubtab-assets .asset-filter-actions{grid-column:span 2;justify-content:flex-end}}
 @media(max-width:650px){#hrSubtab-assets .asset-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:11px}#hrSubtab-assets .asset-search{grid-column:1/-1}#hrSubtab-assets .asset-trash-toggle{grid-column:1/-1}#hrSubtab-assets .asset-filter-actions{grid-column:1/-1;justify-content:flex-start}#hrSubtab-assets .asset-list{max-height:68vh}#hrSubtab-assets .asset-modal-body{padding:16px}#hrSubtab-assets .asset-secret-row{grid-template-columns:minmax(75px,.8fr) minmax(90px,1fr) auto;gap:6px}#hrSubtab-assets .asset-secret-row .asset-btn:last-child{grid-column:3}}
 @media(prefers-reduced-motion:reduce){#hrSubtab-assets *,#hrSubtab-assets *:before,#hrSubtab-assets *:after{scroll-behavior:auto!important;transition:none!important}}
