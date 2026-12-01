@@ -43,5 +43,9 @@ test('asset tab starts with people, then opens device history safely',async()=>{
   assert.equal(doc.querySelector('#assetModalTitle').textContent,'Alice');
   window.HRAssets.activate(null,{vaiTro:'Quản lý'});
   assert.equal(doc.getElementById('assetAddButton').hidden,false);
+  doc.getElementById('assetImportButton').click();
+  const templateLink=doc.querySelector('.asset-import-template a');
+  assert.equal(templateLink.getAttribute('href'),'/humanresources/hr-assets-import-template.xlsx');
+  assert.equal(templateLink.hasAttribute('download'),true);
   dom.window.close();
 });

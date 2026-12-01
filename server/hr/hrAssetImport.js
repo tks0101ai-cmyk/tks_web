@@ -64,7 +64,7 @@ function parseAssetsWorkbook(buffer) {
   })).filter(item => item.phone);
 
   const accounts = accountSheet.rows.map((row, index) => ({
-    row: accountSheet.firstDataRow + index, sourceCode: value(row, accountSheet.headers, ''),
+    row: accountSheet.firstDataRow + index, sourceCode: value(row, accountSheet.headers, 'MÃ GỐC') || value(row, accountSheet.headers, ''),
     group: value(row, accountSheet.headers, 'NHÓM'), check: value(row, accountSheet.headers, 'CHECK'),
     primaryHolder: value(row, accountSheet.headers, 'NGƯỜI CẦM CHÍNH'),
     temporaryHolder: value(row, accountSheet.headers, 'NGƯỜI CẦM TẠM'),

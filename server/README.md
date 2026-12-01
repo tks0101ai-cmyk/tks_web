@@ -1562,6 +1562,8 @@ Cập nhật gần nhất: 26/11/2026.
 
 01/12/2026 — **Nhập Excel tài sản:** `POST /api/hr/assets/import` nhận `.xlsx` tối đa 10 MB, chỉ Quản lý có cả `hr.assets.manage` và `hr.assets.secrets` được dùng; mặc định chỉ trả bản xem trước tổng số. `?apply=1` mới ghi, theo kiểu insert-only, không ghi đè dữ liệu hiện có; tài khoản được gắn cho cả người cầm chính và người cầm tạm, mật khẩu mã hóa AES-256-GCM. Dòng trùng, xung đột hoặc chưa khớp nhân sự được bỏ qua/đưa vào danh sách cần rà soát, không fuzzy-match và không gửi thông báo bàn giao cho dữ liệu lịch sử.
 
+01/12/2026 — Cửa sổ Nhập Excel có liên kết tải workbook mẫu ba sheet `SIM DOANH NGHIỆP`, `DS TÀI KHOẢN`, `DS MÁY TÍNH`; sheet `HƯỚNG DẪN` giải thích thứ tự các cột mật khẩu trùng tên.
+
 File `public/humanresources/assets-preview.html` là bản xem trước độc lập, mở bằng `file://` được, dùng chính `assets.css`/`assets.js` và API giả với dữ liệu minh họa; không ghi cơ sở dữ liệu. Mở `index.html` bằng `file://` tự chuyển sang file này vì trang thật cần máy chủ và phiên đăng nhập.
 
-Cập nhật gần nhất: 30/11/2026.
+Cập nhật gần nhất: 01/12/2026.

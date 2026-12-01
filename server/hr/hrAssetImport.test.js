@@ -28,6 +28,7 @@ test('parses the three asset workbook sheets and keeps repeated password columns
   const parsed = parseAssetsWorkbook(workbookBuffer());
   assert.equal(parsed.sims.length, 1);
   assert.equal(parsed.accounts.length, 1);
+  assert.equal(parsed.accounts[0].sourceCode, 'R3');
   assert.equal(parsed.computers.length, 1);
   assert.equal(parsed.accounts[0].icloudPassword, 'secret-icloud');
   assert.equal(parsed.accounts[0].zaloPassword, 'secret-zalo');

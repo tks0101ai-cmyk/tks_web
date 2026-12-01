@@ -85,6 +85,8 @@
 
 /* Compact, scannable workbook import preview. */
 .asset-import-intro{margin:0 0 15px;color:var(--muted);font-size:12px;line-height:1.6}
+.asset-import-template{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--asset-surface);color:var(--muted);font-size:11px}
+.asset-import-template .asset-btn{display:inline-flex;align-items:center;text-decoration:none}
 .asset-modal .asset-import-form{gap:14px}
 .asset-import-file{position:relative;display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 14px!important;padding:14px 15px;border:1px dashed color-mix(in srgb,var(--blue) 52%,var(--border));border-radius:12px;background:color-mix(in srgb,var(--blue) 5%,var(--asset-inset));cursor:pointer}
 .asset-import-file>span:first-child{font-size:12px}.asset-import-file>small{grid-column:1;color:var(--muted);font-size:10px;font-weight:500}
