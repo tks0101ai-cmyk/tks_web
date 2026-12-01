@@ -43,6 +43,7 @@
   }
   function toast(message,type='success'){if(typeof window.showToast==='function')window.showToast(message,type);}
   function renderInventoryTable(){
+    $('assetRegisterTitle').textContent='Danh mục thiết bị';$('assetPeopleCount').textContent=String(state.items.length)+(state.cursor?' +':'');
     const labels=['Mã máy','Nhóm','Tên thiết bị','Serial','Người đang giữ','Cơ sở','Trạng thái','Tình trạng / ghi chú','Cập nhật','IMEI điện thoại','Chủ SIM'];
     const head='<thead><tr>'+labels.map(label=>`<th scope="col">${label}</th>`).join('')+'</tr></thead>';
     const rows=state.items.map(asset=>{
@@ -77,23 +78,24 @@
     const labels=['Họ và tên','Bộ phận','Chức vụ','Máy tính','Điện thoại + IMEI','SIM','iCloud','Tele','Zalo','Email','Facebook','Chủ SIM','Note'];
     const textWidth=value=>Math.ceil(32+Array.from(String(value||'')).reduce((total,char)=>total+(char.charCodeAt(0)>255?1.6:1),0)*7.5);
     const contentWidth=(values,maxWidth,extra=0)=>Math.min(maxWidth,Math.max(32,...values.map(textWidth))+extra);
-    const roleTone=value=>{const key=String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').trim().toLowerCase();let hash=0;for(const ch of key)hash=(hash*31+ch.charCodeAt(0))>>>0;return hash%8;};
     const deviceCodes=(person,kind)=>{
       const matches=(person.devices||[]).filter(device=>device.kind===kind);
       const detail=device=>kind==='phone'?[device.name,device.imei&&`IMEI ${device.imei}`].filter(Boolean).join(' · '):kind==='sim'?[device.name,device.serialNumber].filter(Boolean).join(' · '):device.name;
       return matches.length?matches.map(device=>`<button type="button" class="asset-device-code" data-open-code="${esc(device.code)}" title="${esc([device.name,device.imei&&'IMEI '+device.imei,device.serialNumber].filter(Boolean).join(' · '))}" aria-label="Xem lịch sử ${esc(device.code)} · ${esc(device.name)}"><strong>${esc(device.code)}</strong>${detail(device)?`<small>${esc(detail(device))}</small>`:''}</button>`).join(''):'—';
     };
     const accountCell=(person,kind)=>accountCellMarkup(person.id,kind,person.accountLogins?.[kind]?.login,person.accountLogins?.[kind]?.hasPassword);
-    const rows=state.people.filter(p=>(!q||[p.name,p.department,p.id,...(p.devices||[]).flatMap(device=>[device.code,device.name]),...Object.values(p.accountLogins||{}).map(value=>value.login)].some(value=>String(value||'').toLocaleLowerCase('vi').includes(q)))&&
+    const filteredPeople=state.people.filter(p=>(!q||[p.name,p.department,p.id,...(p.devices||[]).flatMap(device=>[device.code,device.name]),...Object.values(p.accountLogins||{}).map(value=>value.login)].some(value=>String(value||'').toLocaleLowerCase('vi').includes(q)))&&
       (!branch||p.branch===branch)&&(!status||(status==='active'?p.canReceive:!p.canReceive))&&
-      (!devices||(devices==='assigned'?p.assetCount>0:p.assetCount===0))).map(p=>{
+      (!devices||(devices==='assigned'?p.assetCount>0:p.assetCount===0)));
+    $('assetRegisterTitle').textContent='Danh sách tài sản';$('assetPeopleCount').textContent=String(filteredPeople.length);
+    const rows=filteredPeople.map(p=>{
         const computers=p.devices||[];
         const phones=computers.filter(d=>d.kind==='phone'),sims=computers.filter(d=>d.kind==='sim');
         const noteParts=[...computers.map(d=>d.conditionNote),...Object.values(p.accountLogins||{}).map(a=>a.note)].filter(Boolean);
         const simOwners=[...new Set(computers.map(d=>d.simOwner).filter(Boolean))].join(' · ');
         const cells=[p.department||'—',p.jobTitle||'—',null,null,null,accountCell(p,'icloud'),accountCell(p,'telegram'),accountCell(p,'zalo'),accountCell(p,'email'),accountCell(p,'facebook'),simOwners||'—',noteParts.join(' · ')||'—'];
         return `<tr data-person="${esc(p.id)}" tabindex="0" aria-label="Mở hồ sơ ${esc(p.name)}"><td class="employee-text emp-name-cell">${esc(p.name)||'—'}</td>${cells.map((value,index)=>{
-          if(index===1)return `<td class="employee-text">${value?`<span class="emp-pill emp-tone-${roleTone(value)}">${esc(value)}</span>`:'—'}</td>`;
+          if(index===1)return `<td class="employee-text">${value?`<span class="asset-role-label">${esc(value)}</span>`:'—'}</td>`;
           const employeeText=index===0?' class="employee-text"':'';
           return `<td${employeeText}>${index>=2&&index<=4?deviceCodes(p,['computer','phone','sim'][index-2]):value}</td>`;
         }).join('')}</tr>`;

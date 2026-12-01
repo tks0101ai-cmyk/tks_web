@@ -26,6 +26,9 @@
 
 /* Full-width register, using the HR directory's dense row/column pattern. */
 .asset-workspace{display:block;min-width:0;border:1px solid var(--border);border-radius:14px;background:var(--asset-surface);overflow:hidden}
+.asset-register-head{display:flex;align-items:center;gap:9px;padding:12px 15px 9px}
+.asset-register-head h3{margin:0;color:var(--text);font:700 14px/1.3 var(--font-display)}
+.asset-register-count{display:inline-flex;align-items:center;justify-content:center;min-width:23px;height:21px;padding:0 7px;border-radius:999px;background:var(--accent-blue-18);color:var(--blue);font:700 10px var(--font-data)}
 .asset-filters{display:grid;grid-template-columns:minmax(260px,2.2fr) repeat(3,minmax(145px,1fr)) auto;align-items:center;gap:9px;padding:13px 15px}
 .asset-filters select{width:100%;min-width:0;background:var(--asset-inset);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px 11px;font:500 12px var(--font-body)}
 .asset-trash-toggle{display:flex;align-items:center;gap:7px;white-space:nowrap;font-size:12px;color:var(--muted);cursor:pointer}
@@ -102,12 +105,9 @@
 #hrSubtab-assets .asset-person-grid th:nth-child(-n+3){color:var(--muted);font-size:12.5px;font-weight:600;letter-spacing:0;text-transform:none}
 #hrSubtab-assets .asset-person-grid td:nth-child(-n+3){height:auto;padding-top:9px;padding-bottom:9px;font-size:13.5px;vertical-align:middle;text-align:left;white-space:normal;overflow-wrap:anywhere;word-break:normal}
 #hrSubtab-assets .asset-person-grid td:first-child{font-weight:600;color:var(--text)}
-#hrSubtab-assets .asset-person-grid .emp-pill{display:inline-block;max-width:100%;padding:4px 14px;border-radius:8px;font-size:12.5px;font-weight:600;line-height:1.3;background:color-mix(in srgb,var(--tone) 22%,transparent);color:color-mix(in srgb,var(--tone) 70%,#000);white-space:normal;overflow-wrap:anywhere;vertical-align:middle}
-#hrSubtab-assets .asset-person-grid .emp-tone-0{--tone:#6366f1}#hrSubtab-assets .asset-person-grid .emp-tone-1{--tone:#10b981}#hrSubtab-assets .asset-person-grid .emp-tone-2{--tone:#f59e0b}#hrSubtab-assets .asset-person-grid .emp-tone-3{--tone:#ec4899}
-#hrSubtab-assets .asset-person-grid .emp-tone-4{--tone:#06b6d4}#hrSubtab-assets .asset-person-grid .emp-tone-5{--tone:#ef4444}#hrSubtab-assets .asset-person-grid .emp-tone-6{--tone:#8b5cf6}#hrSubtab-assets .asset-person-grid .emp-tone-7{--tone:#84cc16}
-:root[data-theme="dark"] #hrSubtab-assets .asset-person-grid .emp-pill{color:color-mix(in srgb,var(--tone) 45%,#fff)}
-#hrSubtab-assets .asset-person-grid th:first-child,#hrSubtab-assets .asset-person-grid td:first-child{box-shadow:2px 0 8px rgba(0,0,0,.12)}
-#hrSubtab-assets .asset-person-grid tbody tr:nth-child(even) td:first-child{background:color-mix(in srgb,var(--asset-inset) 92%,var(--blue))}
+#hrSubtab-assets .asset-person-grid .asset-role-label{display:inline;max-width:100%;padding:0;border-radius:0;background:none;color:inherit;font-size:13.5px;font-weight:500;line-height:inherit;white-space:normal;overflow-wrap:anywhere;vertical-align:baseline}
+#hrSubtab-assets .asset-person-grid tbody tr,#hrSubtab-assets .asset-person-grid tbody tr:nth-child(even){background:var(--asset-surface)}
+#hrSubtab-assets .asset-person-grid th:first-child,#hrSubtab-assets .asset-person-grid td:first-child{box-shadow:2px 0 8px rgba(0,0,0,.08);background:var(--asset-surface)}
 #hrSubtab-assets .asset-person-grid tbody tr:hover td:first-child,#hrSubtab-assets .asset-person-grid tbody tr:focus td:first-child{background:color-mix(in srgb,var(--blue) 17%,var(--asset-inset))}
 #hrSubtab-assets .asset-person-grid td:nth-child(2),#hrSubtab-assets .asset-person-grid td:nth-child(3){color:var(--muted)}
 #hrSubtab-assets .asset-person-grid td:nth-child(7),#hrSubtab-assets .asset-person-grid td:nth-child(8),#hrSubtab-assets .asset-person-grid td:nth-child(9),#hrSubtab-assets .asset-person-grid td:nth-child(10),#hrSubtab-assets .asset-person-grid td:nth-child(11){font-weight:600}

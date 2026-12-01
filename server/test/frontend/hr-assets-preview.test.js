@@ -18,6 +18,7 @@ test('standalone preview manages accounts per person and retains device history'
   const doc=dom.window.document,wait=()=>new Promise(resolve=>setTimeout(resolve,35));
   await wait();
   assert.equal(doc.querySelector('.asset-heading'),null);
+  assert.equal(doc.querySelector('#assetRegisterTitle').textContent,'Danh sách tài sản');
   assert.ok(doc.querySelector('.asset-filters #assetInventoryButton'));
   assert.ok(doc.querySelector('.asset-filters #assetAddButton'));
   assert.ok(doc.querySelector('#assetSearch').parentElement.classList.contains('tks-search-wrap'));
@@ -32,7 +33,9 @@ test('standalone preview manages accounts per person and retains device history'
   assert.equal(doc.querySelectorAll('tr[data-person]').length,3);
   assert.ok(doc.querySelector('[data-person="1"] td.emp-name-cell.employee-text'));
   assert.ok(doc.querySelector('[data-person="1"] td:nth-child(2).employee-text'));
-  assert.match(doc.querySelector('[data-person="1"] td:nth-child(3) .emp-pill')?.className||'',/emp-tone-[0-7]/);
+  assert.ok(doc.querySelector('[data-person="1"] td:nth-child(3) .asset-role-label'));
+  assert.equal(doc.querySelector('.asset-person-grid .emp-pill'),null);
+  assert.match(css,/asset-person-grid tbody tr,#hrSubtab-assets \.asset-person-grid tbody tr:nth-child\(even\)\{background:var\(--asset-surface\)\}/);
   assert.equal(personGrid.querySelectorAll('[data-account-secret]').length,1);
   const mainPassword=personGrid.querySelector('[data-account-kind="email"]');mainPassword.click();await wait();
   assert.equal(mainPassword.nextElementSibling.textContent,'demo-only-secret');
