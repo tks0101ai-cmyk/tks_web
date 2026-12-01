@@ -14,6 +14,9 @@ test('standalone preview manages accounts per person and retains device history'
   dom.window.eval(scripts[0].textContent);dom.window.eval(js);dom.window.eval(scripts[2].textContent);
   const doc=dom.window.document,wait=()=>new Promise(resolve=>setTimeout(resolve,35));
   await wait();
+  assert.equal(doc.querySelector('.asset-heading'),null);
+  assert.ok(doc.querySelector('.asset-filters #assetInventoryButton'));
+  assert.ok(doc.querySelector('.asset-filters #assetAddButton'));
   assert.deepEqual([...doc.querySelectorAll('.asset-grid th')].map(cell=>cell.textContent),['Họ và tên','Bộ phận','Chức vụ','Máy tính','Điện thoại + IMEI','SIM','iCloud','Tele','Zalo','Email','Facebook','Chủ SIM','Note']);
   const personGrid=doc.querySelector('.asset-person-grid');
   assert.equal(personGrid.querySelectorAll(':scope > colgroup > col').length,personGrid.querySelectorAll(':scope > thead th').length);

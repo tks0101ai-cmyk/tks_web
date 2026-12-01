@@ -1530,10 +1530,6 @@
           </section>
         </div>
         <div class="hr-subtab-panel" id="hrSubtab-assets" role="tabpanel">
-          <div class="asset-heading">
-            <div><span class="asset-eyebrow">DANH MỤC TÀI SẢN</span><h3>Quản lý tài sản</h3><p>Theo dõi theo từng nhân sự. Chọn mã thiết bị để xem toàn bộ lịch sử bàn giao.</p></div>
-            <div class="asset-heading-actions"><button type="button" class="asset-btn" id="assetInventoryButton">Danh mục thiết bị</button><button type="button" class="asset-btn asset-btn-primary asset-manage" id="assetAddButton">+ Thêm tài sản</button></div>
-          </div>
           <div class="asset-workspace">
             <div class="asset-filters">
               <label class="asset-search"><span aria-hidden="true">⌕</span><input id="assetSearch" type="search" placeholder="Tìm nhân sự, mã máy hoặc tài khoản" autocomplete="off" aria-label="Tìm nhân sự"></label>
@@ -1541,6 +1537,7 @@
               <select id="assetStatus" aria-label="Trạng thái nhân sự"><option value="">Mọi nhân sự</option><option value="active">Đang làm việc</option><option value="former">Không còn làm việc</option></select>
               <select id="assetHolder" aria-label="Thiết bị"><option value="">Mọi hồ sơ</option><option value="assigned">Có thiết bị</option><option value="empty">Chưa có thiết bị</option></select>
               <label class="asset-trash-toggle"><input id="assetTrash" type="checkbox"> Xem thùng rác thiết bị</label>
+              <div class="asset-filter-actions"><button type="button" class="asset-btn" id="assetInventoryButton">Danh mục thiết bị</button><button type="button" class="asset-btn asset-btn-primary asset-manage" id="assetAddButton">+ Thêm tài sản</button></div>
             </div>
             <div class="asset-list" id="assetList" aria-live="polite"></div>
             <button type="button" class="asset-btn asset-more" id="assetMore" hidden>Xem thêm</button>
