@@ -108,6 +108,20 @@
 @keyframes asset-import-spin{to{transform:rotate(360deg)}}
 .asset-modal .asset-inline-error:not(:empty){padding:9px 11px;border:1px solid color-mix(in srgb,var(--red) 38%,transparent);border-radius:8px;background:color-mix(in srgb,var(--red) 8%,transparent);line-height:1.5}
 @media(max-width:540px){.asset-import-metrics{grid-template-columns:1fr}.asset-import-metric{grid-template-columns:auto 1fr;align-items:center;column-gap:9px}.asset-import-metric strong{grid-row:span 2}.asset-import-metric small{grid-column:2}}
+
+/* Subtle column groups make the employee register easier to scan. */
+#hrSubtab-assets .asset-person-grid th:nth-child(-n+3){background:color-mix(in srgb,#3b82f6 18%,var(--asset-inset));border-top:2px solid #60a5fa}
+#hrSubtab-assets .asset-person-grid td:nth-child(-n+3){background:color-mix(in srgb,#3b82f6 4%,var(--asset-surface))}
+#hrSubtab-assets .asset-person-grid th:nth-child(n+4):nth-child(-n+6){background:color-mix(in srgb,#06b6d4 17%,var(--asset-inset));border-top:2px solid #22d3ee}
+#hrSubtab-assets .asset-person-grid td:nth-child(n+4):nth-child(-n+6){background:color-mix(in srgb,#06b6d4 4%,var(--asset-surface))}
+#hrSubtab-assets .asset-person-grid th:nth-child(n+7):nth-child(-n+11){background:color-mix(in srgb,#8b5cf6 17%,var(--asset-inset));border-top:2px solid #a78bfa}
+#hrSubtab-assets .asset-person-grid td:nth-child(n+7):nth-child(-n+11){background:color-mix(in srgb,#8b5cf6 4%,var(--asset-surface))}
+#hrSubtab-assets .asset-person-grid th:nth-child(n+12){background:color-mix(in srgb,#10b981 16%,var(--asset-inset));border-top:2px solid #34d399}
+#hrSubtab-assets .asset-person-grid td:nth-child(n+12){background:color-mix(in srgb,#10b981 4%,var(--asset-surface))}
+#hrSubtab-assets .asset-person-grid tbody tr:hover td:nth-child(-n+3),#hrSubtab-assets .asset-person-grid tbody tr:focus td:nth-child(-n+3){background:color-mix(in srgb,#3b82f6 12%,var(--asset-surface))}
+#hrSubtab-assets .asset-person-grid tbody tr:hover td:nth-child(n+4):nth-child(-n+6),#hrSubtab-assets .asset-person-grid tbody tr:focus td:nth-child(n+4):nth-child(-n+6){background:color-mix(in srgb,#06b6d4 12%,var(--asset-surface))}
+#hrSubtab-assets .asset-person-grid tbody tr:hover td:nth-child(n+7):nth-child(-n+11),#hrSubtab-assets .asset-person-grid tbody tr:focus td:nth-child(n+7):nth-child(-n+11){background:color-mix(in srgb,#8b5cf6 12%,var(--asset-surface))}
+#hrSubtab-assets .asset-person-grid tbody tr:hover td:nth-child(n+12),#hrSubtab-assets .asset-person-grid tbody tr:focus td:nth-child(n+12){background:color-mix(in srgb,#10b981 12%,var(--asset-surface))}
 #hrSubtab-assets .asset-workspace{border-radius:15px;box-shadow:0 12px 34px rgba(0,0,0,.08)}
 #hrSubtab-assets .asset-filters{grid-template-columns:minmax(170px,1.55fr) repeat(3,minmax(105px,.9fr)) auto auto;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--asset-inset) 50%,var(--asset-surface))}
 #hrSubtab-assets .asset-search{align-self:center;display:flex;align-items:center;position:relative;min-width:0;height:34px;margin:0;transform:none;line-height:normal}
