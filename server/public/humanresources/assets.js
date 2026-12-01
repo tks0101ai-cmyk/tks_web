@@ -1,6 +1,6 @@
 (function(){
   'use strict';
-  const state={initialized:false,items:[],cursor:null,people:[],detail:null,selected:null,person:null,accounts:null,inventory:false,controller:null,requestId:0,user:null};
+  const state={initialized:false,items:[],cursor:null,people:[],detail:null,selected:null,person:null,accounts:null,inventory:false,controller:null,requestId:0,user:null,columnFilters:[]};
   const $=id=>document.getElementById(id);
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const statusName={stock:'Trong kho',assigned:'Đang bàn giao',repair:'Đang sửa',lost:'Thất lạc',retired:'Ngừng sử dụng'};
@@ -105,7 +105,10 @@
         const noteText=noteParts.join(' · ')||'—';
         const cells=[p.department||'—',p.jobTitle||'—',null,null,null,accountCell(p,'icloud'),accountCell(p,'telegram'),accountCell(p,'zalo'),accountCell(p,'email'),accountCell(p,'facebook'),simOwners||'—',noteText];
         const accountKinds=['icloud','telegram','zalo','email','facebook'];
-        return `<tr data-person="${esc(p.id)}" tabindex="0" aria-label="Mở hồ sơ ${esc(p.name)}"><td class="employee-text emp-name-cell" title="${esc(p.name||'—')}">${esc(p.name)||'—'}</td>${cells.map((value,index)=>{
+        const deviceSearch=(kind,list)=>list.filter(device=>device.kind===kind).flatMap(device=>[device.code,device.name,device.serialNumber,device.imei]).filter(Boolean).join(' ');
+        const searchValues=[p.name,p.department,p.jobTitle,deviceSearch('computer',computers),deviceSearch('phone',computers),deviceSearch('sim',computers),p.accountLogins?.icloud?.login,p.accountLogins?.telegram?.login,p.accountLogins?.zalo?.login,p.accountLogins?.email?.login,p.accountLogins?.facebook?.login,simOwners,noteText];
+        const filterData=searchValues.map((value,index)=>`data-filter-${index}="${esc(value||'')}"`).join(' ');
+        return `<tr data-person="${esc(p.id)}" ${filterData} tabindex="0" aria-label="Mở hồ sơ ${esc(p.name)}"><td class="employee-text emp-name-cell" title="${esc(p.name||'—')}">${esc(p.name)||'—'}</td>${cells.map((value,index)=>{
           const title=index===0?p.department:index===1?p.jobTitle:index>=5&&index<=9?p.accountLogins?.[accountKinds[index-5]]?.login:index===10?simOwners:index===11?noteText:'';
           if(index===1)return `<td class="employee-text employee-wrappable" title="${esc(title||'—')}">${value&&value!=='—'?`<span class="emp-pill emp-tone-${employeeRoleTone(value)}">${esc(value)}</span>`:'—'}</td>`;
           const employeeText=index===0?' class="employee-text"':'';
@@ -115,8 +118,22 @@
     const columnWidths=[contentWidth(state.people.map(person=>person.name),240),contentWidth(state.people.map(person=>person.department),150),contentWidth(state.people.map(person=>person.jobTitle),180,34),200,200,200,190,160,190,190,190,150,220];
     const columns=`<colgroup>${columnWidths.map(width=>`<col style="width:${width}px">`).join('')}</colgroup>`;
     const tableWidth=columnWidths.reduce((total,width)=>total+width,0);
-    $('assetList').innerHTML=`<table class="asset-grid asset-person-grid" style="width:${tableWidth}px" aria-label="Nhân sự, thiết bị và tài khoản">${columns}<thead><tr>${labels.map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead><tbody>${rows||'<tr><td colspan="13" class="asset-grid-empty">Không có nhân sự phù hợp.</td></tr>'}</tbody></table>`;
+    const headings=labels.map((label,index)=>`<th scope="col"><span class="asset-column-title">${label}</span><input type="search" class="asset-column-filter" data-asset-column-filter="${index}" value="${esc(state.columnFilters[index]||'')}" aria-label="Lọc cột ${label}" placeholder="Lọc…" autocomplete="off"></th>`).join('');
+    $('assetList').innerHTML=`<table class="asset-grid asset-person-grid" style="width:${tableWidth}px" aria-label="Nhân sự, thiết bị và tài khoản">${columns}<thead><tr>${headings}</tr></thead><tbody>${rows||'<tr><td colspan="13" class="asset-grid-empty">Không có nhân sự phù hợp.</td></tr>'}${rows?'<tr data-column-empty hidden><td colspan="13" class="asset-grid-empty">Không có nhân sự phù hợp với bộ lọc cột.</td></tr>':''}</tbody></table>`;
+    applyColumnFilters();
     $('assetMore').hidden=true;
+  }
+  function normalizeColumnFilter(value){return String(value||'').trim().toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+  function applyColumnFilters(){
+    const list=$('assetList');if(!list)return;
+    const filters=state.columnFilters.map(normalizeColumnFilter);
+    const rows=[...list.querySelectorAll('tr[data-person]')];let visible=0;
+    rows.forEach(row=>{
+      const matches=filters.every((filter,index)=>!filter||normalizeColumnFilter(row.getAttribute(`data-filter-${index}`)).includes(filter));
+      row.hidden=!matches;if(matches)visible++;
+    });
+    const empty=list.querySelector('[data-column-empty]');if(empty)empty.hidden=visible>0;
+    $('assetPeopleCount').textContent=String(visible);
   }
   async function loadList(){await loadPeople();if(state.inventory)await loadInventory();}
   function showModal(html){
@@ -297,8 +314,9 @@
     });
     $('assetAddButton').addEventListener('click',createForm);
     $('assetImportButton').addEventListener('click',importForm);
-    $('assetList').addEventListener('click',event=>{const secret=event.target.closest('[data-account-secret]');if(secret){toggleAccountSecret(secret);return;}const device=event.target.closest('[data-open-code]');if(device){openCode(device.dataset.openCode);return;}const row=event.target.closest('tr[data-person],tr[data-code]');if(row){if(row.dataset.person)openPerson(row.dataset.person);else openCode(row.dataset.code);}});
-    $('assetList').addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&event.target.matches('tr[data-person],tr[data-code]')){event.preventDefault();if(event.target.dataset.person)openPerson(event.target.dataset.person);else openCode(event.target.dataset.code);}});
+    $('assetList').addEventListener('input',event=>{const input=event.target.closest('[data-asset-column-filter]');if(!input)return;state.columnFilters[Number(input.dataset.assetColumnFilter)]=input.value;applyColumnFilters();});
+    $('assetList').addEventListener('click',event=>{if(event.target.closest('[data-asset-column-filter]'))return;const secret=event.target.closest('[data-account-secret]');if(secret){toggleAccountSecret(secret);return;}const device=event.target.closest('[data-open-code]');if(device){openCode(device.dataset.openCode);return;}const row=event.target.closest('tr[data-person],tr[data-code]');if(row){if(row.dataset.person)openPerson(row.dataset.person);else openCode(row.dataset.code);}});
+    $('assetList').addEventListener('keydown',event=>{if(event.target.closest('[data-asset-column-filter]'))return;if((event.key==='Enter'||event.key===' ')&&event.target.matches('tr[data-person],tr[data-code]')){event.preventDefault();if(event.target.dataset.person)openPerson(event.target.dataset.person);else openCode(event.target.dataset.code);}});
     $('assetModal').addEventListener('click',event=>{
       if(event.target===$('assetModal')||event.target.closest('.asset-modal-close')){closeModal();return;}
       const accountSecret=event.target.closest('[data-account-secret]');

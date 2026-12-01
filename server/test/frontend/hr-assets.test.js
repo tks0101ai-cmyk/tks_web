@@ -29,6 +29,14 @@ test('asset tab starts with people, then opens device history safely',async()=>{
   assert.equal(doc.getElementById('assetAddButton').hidden,true);
   assert.equal(doc.querySelectorAll('.asset-grid tbody tr[data-person]').length,1);
   assert.match(doc.querySelector('[data-person="1"] td:nth-child(4)').textContent,/TKS-01/);
+  const departmentFilter=doc.querySelector('[data-asset-column-filter="1"]');
+  assert.ok(departmentFilter);
+  departmentFilter.value='finance';departmentFilter.dispatchEvent(new window.Event('input',{bubbles:true}));
+  assert.equal(doc.querySelector('[data-person="1"]').hidden,true);
+  assert.equal(doc.getElementById('assetPeopleCount').textContent,'0');
+  departmentFilter.value='kho';departmentFilter.dispatchEvent(new window.Event('input',{bubbles:true}));
+  assert.equal(doc.querySelector('[data-person="1"]').hidden,false);
+  assert.equal(doc.getElementById('assetPeopleCount').textContent,'1');
   doc.querySelector('[data-person="1"] [data-open-code="TKS-01"]').click();await new Promise(resolve=>setTimeout(resolve,15));
   assert.equal(doc.querySelector('#assetModalTitle').textContent,'TKS-01 · '+asset.name);
   assert.equal(doc.querySelector('#assetDetail img'),null);
