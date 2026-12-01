@@ -1,10 +1,12 @@
 'use strict';
 
 const express = require('express');
+const multer = require('multer');
 const { requireAuth, requireFeature } = require('../auth/authMiddleware');
 const { hasFeature } = require('../auth/featureRegistry');
 const { createNotificationForUsers } = require('../notifications/notificationRepository');
 const { encrypt, decrypt } = require('./hrAssetSecrets');
+const { parseAssetsWorkbook, normalize: normalizeImport } = require('./hrAssetImport');
 
 const KINDS = new Set(['computer', 'phone', 'sim', 'other']);
 const STATUSES = new Set(['stock', 'assigned', 'repair', 'lost', 'retired']);
@@ -42,6 +44,13 @@ function createHrAssetRoutes({ pool, notify = createNotificationForUsers, logger
     req.user.vaiTro === 'Quản lý' ? next() : res.status(403).json({
       code: 'ASSET_MANAGER_ONLY', error: 'Chỉ Quản lý được xem hoặc đổi mật khẩu thiết bị.'
     })];
+  const importUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 2 } });
+  const readImportFile = (req, res, next) => importUpload.single('file')(req, res, error => {
+    if (!error) return next();
+    const tooLarge = error.code === 'LIMIT_FILE_SIZE';
+    return res.status(tooLarge ? 413 : 400).json({ code: tooLarge ? 'ASSET_IMPORT_TOO_LARGE' : 'ASSET_IMPORT_UPLOAD_FAILED',
+      error: tooLarge ? 'File vượt quá 10 MB.' : 'Không đọc được file tải lên.' });
+  });
 
   async function transactional(work) {
     const client = await db().connect();
@@ -149,6 +158,139 @@ function createHrAssetRoutes({ pool, notify = createNotificationForUsers, logger
       branch: row.branch, assetCount: row.asset_count, devices: row.devices,
       accountCount: row.account_count, accountLogins: row.account_logins,
       canReceive: row.can_receive })), unassignedCount: unassigned.rows[0].count };
+  }));
+
+  // Historical workbook import is preview-first and insert-only: existing records are never overwritten.
+  router.post('/api/hr/assets/import', ...manage, ...secretsManage, readImportFile, handle(async req => {
+    if (!req.file) throw fail(400, 'ASSET_IMPORT_MISSING', 'Chọn file Excel trước.');
+    if (!/\.xlsx$/i.test(String(req.file.originalname || ''))) throw fail(400, 'ASSET_IMPORT_BAD_TYPE', 'Chỉ nhận file .xlsx.');
+    const source = parseAssetsWorkbook(req.file.buffer);
+    const { rows: employeeRows } = await db().query(`SELECT id,ho_ten,branch FROM hr_employees`);
+    const employeesByName = new Map();
+    for (const employee of employeeRows) {
+      const key = normalizeImport(employee.ho_ten);
+      if (!employeesByName.has(key)) employeesByName.set(key, []);
+      employeesByName.get(key).push(employee);
+    }
+    const resolve = name => {
+      const matches = employeesByName.get(normalizeImport(name)) || [];
+      return matches.length === 1 ? matches[0] : null;
+    };
+    const simAssets = source.sims.map(item => {
+      const employee = resolve(item.holderName);
+      const branch = item.region === 'SG' ? 'saigon' : item.region === 'HN' ? 'hanoi' : employee?.branch;
+      return { code: `SIM-${item.phone.replace(/[^A-Za-z0-9]/g, '').toUpperCase()}`.slice(0, 64), kind: 'sim',
+        name: item.simOwner || 'SIM doanh nghiệp', serialNumber: item.phone, branch,
+        holderEmployeeId: employee?.id || null, holderName: item.holderName,
+        conditionNote: [item.history, item.note].filter(Boolean).join(' · ').slice(0, 1000),
+        details: { simOwner: item.simOwner || '' }, row: item.row, matched: !item.holderName || !!employee };
+    });
+    const computerAssets = source.computers.map(item => {
+      const employee = resolve(item.holderName);
+      return { code: item.code.toUpperCase().slice(0, 64), kind: 'computer', name: item.code,
+        serialNumber: '', branch: employee?.branch || 'hanoi', holderEmployeeId: employee?.id || null,
+        holderName: item.holderName, conditionNote: [item.history, item.accessory, item.note].filter(Boolean).join(' · ').slice(0, 1000),
+        details: {}, row: item.row, matched: !item.holderName || !!employee };
+    });
+    const phoneAssets = source.accounts.flatMap(item => {
+      const digits = item.phone.match(/\d{14,17}/)?.[0];
+      if (!digits) return [];
+      const employee = resolve(item.primaryHolder) || resolve(item.temporaryHolder);
+      const branch = employee?.branch || 'hanoi';
+      const name = item.phone.replace(/\s+/g, ' ').slice(0, 200) || 'Điện thoại';
+      return [{ code: `IMEI-${digits}`, kind: 'phone', name, serialNumber: digits, branch,
+        holderEmployeeId: employee?.id || null, holderName: item.primaryHolder || item.temporaryHolder,
+        conditionNote: [item.history, item.note].filter(Boolean).join(' · ').slice(0, 1000), details: { imei: digits, simOwner: item.simOwner || '' },
+        row: item.row, matched: !(item.primaryHolder || item.temporaryHolder) || !!employee }];
+    });
+    const byCode = new Map();
+    const duplicateAssetCodes = new Set();
+    for (const asset of [...simAssets, ...computerAssets, ...phoneAssets]) {
+      if (!asset.code || !asset.branch || !['hanoi', 'saigon'].includes(asset.branch)) { asset.invalid = true; continue; }
+      const key = asset.code.toUpperCase();
+      if (byCode.has(key)) duplicateAssetCodes.add(key); else byCode.set(key, asset);
+    }
+    const accountCandidates = new Map();
+    const kinds = [['icloud','icloudLogin','icloudPassword'], ['telegram','telegramLogin',null], ['zalo','zaloLogin','zaloPassword'],
+      ['email','emailLogin','emailPassword'], ['facebook','facebookLogin','facebookPassword']];
+    for (const item of source.accounts) for (const holderName of [item.primaryHolder, item.temporaryHolder].filter(Boolean)) {
+      const employee = resolve(holderName);
+      if (!employee) continue;
+      for (const [kind, loginField, passwordField] of kinds) {
+        const login = item[loginField];
+        if (!login) continue;
+        const password = passwordField ? item[passwordField] : '';
+        const key = `${employee.id}:${kind}`;
+        const candidate = { employeeId: String(employee.id), kind, login, password, sourceRow: item.row };
+        if (!accountCandidates.has(key)) accountCandidates.set(key, candidate);
+        else {
+          const prior = accountCandidates.get(key);
+          if (prior.login !== login || prior.password !== password) prior.conflict = true;
+        }
+      }
+    }
+    const existingAssets = await db().query('SELECT code FROM hr_assets');
+    const existingCodes = new Set(existingAssets.rows.map(row => row.code.toUpperCase()));
+    const existingAccounts = await db().query('SELECT employee_id,kind,login FROM hr_person_accounts');
+    const existingAccountMap = new Map(existingAccounts.rows.map(row => [`${row.employee_id}:${row.kind}`, row.login]));
+    const assets = [...byCode.values()];
+    const plannedAssets = assets.filter(asset => !asset.invalid && !duplicateAssetCodes.has(asset.code.toUpperCase()) && !existingCodes.has(asset.code.toUpperCase()));
+    const accountList = [...accountCandidates.values()];
+    const plannedAccounts = accountList.filter(item => !item.conflict && !existingAccountMap.has(`${item.employeeId}:${item.kind}`));
+    const sameExistingAccounts = accountList.filter(item => existingAccountMap.get(`${item.employeeId}:${item.kind}`) === item.login && !item.conflict).length;
+    const unmatchedAccountHolders = source.accounts.reduce((count, item) => count +
+      [item.primaryHolder, item.temporaryHolder].filter(name => name && !resolve(name)).length, 0);
+    const unmatchedDeviceHolders = [...source.sims, ...source.computers].reduce((count, item) =>
+      count + (item.holderName && !resolve(item.holderName) ? 1 : 0), 0);
+    const summary = { assets: plannedAssets.length, accounts: plannedAccounts.length,
+      existingAssets: assets.filter(item => existingCodes.has(item.code.toUpperCase())).length,
+      existingAccounts: sameExistingAccounts,
+      duplicateOrConflictingAssets: duplicateAssetCodes.size + assets.filter(item => item.invalid).length,
+      accountConflicts: accountList.filter(item => item.conflict).length,
+      accountAlreadyDifferent: accountList.filter(item => existingAccountMap.has(`${item.employeeId}:${item.kind}`) && existingAccountMap.get(`${item.employeeId}:${item.kind}`) !== item.login).length,
+      unmatchedAccountHolders, unmatchedDeviceHolders };
+    const unmatchedNames = new Map();
+    const recordUnmatched = (name, row, type) => {
+      if (!name || resolve(name)) return;
+      const key = normalizeImport(name);
+      if (!unmatchedNames.has(key)) unmatchedNames.set(key, { name, rows: [], types: [] });
+      const item = unmatchedNames.get(key);
+      if (!item.rows.includes(row)) item.rows.push(row);
+      if (!item.types.includes(type)) item.types.push(type);
+    };
+    for (const item of source.sims) recordUnmatched(item.holderName, item.row, 'SIM');
+    for (const item of source.computers) recordUnmatched(item.holderName, item.row, 'Máy tính');
+    for (const item of source.accounts) {
+      recordUnmatched(item.primaryHolder, item.row, 'Người cầm chính');
+      recordUnmatched(item.temporaryHolder, item.row, 'Người cầm tạm');
+    }
+    const unmatched = [...unmatchedNames.values()].slice(0, 100);
+    if (req.query.apply !== '1') return { preview: true, summary, unmatched };
+    const result = await transactional(async client => {
+      let importedAssets = 0, importedAccounts = 0;
+      for (const asset of plannedAssets) {
+        const status = asset.holderEmployeeId ? 'assigned' : 'stock';
+        const { rows } = await client.query(`INSERT INTO hr_assets(code,kind,name,serial_number,branch,condition_note,details,status,holder_employee_id)
+          VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9) ON CONFLICT(code) DO NOTHING RETURNING *`,
+        [asset.code, asset.kind, asset.name, asset.serialNumber, asset.branch, asset.conditionNote,
+          JSON.stringify(asset.details), status, asset.holderEmployeeId]);
+        if (!rows.length) continue;
+        await log(client, req, 'created', null, rows[0], `Nhập Excel · dòng ${asset.row}`);
+        importedAssets += 1;
+      }
+      for (const account of plannedAccounts) {
+        const encrypted = account.password ? encrypt(account.password, 'person:'+account.employeeId, account.kind) : null;
+        const { rows } = await client.query(`INSERT INTO hr_person_accounts(employee_id,kind,login,note,encrypted_password,updated_by)
+          VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(employee_id,kind) DO NOTHING RETURNING *`,
+        [account.employeeId, account.kind, account.login, 'Nhập từ file Excel', encrypted, req.user.id]);
+        if (!rows.length) continue;
+        await client.query(`INSERT INTO hr_person_account_events(employee_id,kind,action,actor_user_id,new_login,note)
+          VALUES($1,$2,'saved',$3,$4,$5)`, [account.employeeId, account.kind, req.user.id, account.login, 'Nhập từ file Excel']);
+        importedAccounts += 1;
+      }
+      return { importedAssets, importedAccounts };
+    });
+    return { preview: false, summary, result, unmatched };
   }));
 
   const personId = value => {

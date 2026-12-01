@@ -768,4 +768,6 @@ Quản lý tạo hồ sơ bằng mã máy duy nhất, theo dõi thiết bị tro
 
 Bảng chính lấy nhân sự làm cột đầu tiên, tiếp theo là từng cột thiết bị với mã thiết bị có thể bấm để mở toàn bộ lịch sử luân chuyển của mã đó; một người có nhiều máy cùng loại sẽ thấy nhiều mã trong ô. Các cột tài khoản iCloud, Telegram, Zalo, email, Facebook hiển thị giá trị thông thường; mỗi loại tài khoản chỉ có một bản ghi cho mỗi người. Mở người để quản lý thiết bị/tài khoản. Điện thoại giữ IMEI/chủ SIM, máy tính chỉ cần tên máy và trường chung. Mật khẩu chỉ báo có/chưa lưu, việc xem cần quyền riêng và được ghi nhật ký. Không sao chép mật khẩu từ ảnh mẫu vào dữ liệu minh họa.
 
-Cập nhật gần nhất: 30/11/2026.
+Nhập danh sách Excel theo chế độ xem trước rồi mới xác nhận. Dữ liệu hiện có không bị ghi đè; tài khoản từ dòng có cả người cầm chính và người cầm tạm được gắn cho cả hai hồ sơ. Tên nhân sự không khớp chính xác, mã thiết bị trùng và tài khoản có giá trị xung đột cần được rà soát riêng, không tự ghép gần đúng.
+
+Cập nhật gần nhất: 01/12/2026.

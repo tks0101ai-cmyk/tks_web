@@ -117,6 +117,30 @@
   }
   function options(entries,current){return entries.map(([value,label])=>`<option value="${esc(value)}" ${value===current?'selected':''}>${esc(label)}</option>`).join('');}
   function modalShell(title,body){return `<div class="asset-modal-head"><div><span class="asset-code">TÀI SẢN NHÂN SỰ</span><h4 id="assetModalTitle">${esc(title)}</h4></div><button type="button" class="asset-modal-close" aria-label="Đóng">✕</button></div><div class="asset-modal-body">${body}</div>`;}
+  function importForm(){
+    showModal(modalShell('Nhập dữ liệu tài sản từ Excel',`<p class="asset-help">Chọn file “TÀI KHOẢN HÀ NỘI.xlsx”. Hệ thống sẽ xem trước số thiết bị và tài khoản có thể thêm. Dữ liệu đang có sẽ không bị ghi đè; mật khẩu được mã hóa trước khi lưu.</p><form id="assetImportForm" class="asset-form"><label>File Excel (.xlsx)<input type="file" name="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required></label><div id="assetImportPreview" class="asset-help" aria-live="polite"></div><div id="assetImportError" class="asset-inline-error" role="alert"></div><div class="asset-form-actions"><button type="button" class="asset-btn" data-action="cancel">Hủy</button><button type="button" class="asset-btn" data-import-preview>Xem trước</button><button type="button" class="asset-btn asset-btn-primary" data-import-apply hidden>Nhập dữ liệu</button></div></form>`));
+    $('assetImportPreview').style.whiteSpace='pre-wrap';
+  }
+  async function sendImport(form,apply){
+    const file=form.elements.file.files[0];if(!file)throw new Error('Chọn file Excel trước.');
+    const data=new FormData();data.append('file',file);
+    const response=await fetch('/api/hr/assets/import'+(apply?'?apply=1':''),{method:'POST',credentials:'same-origin',body:data});
+    const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'Không thể nhập file Excel.');return result;
+  }
+  function importSummary(summary){return `Có thể thêm ${summary.assets} thiết bị và ${summary.accounts} tài khoản. Đã có: ${summary.existingAssets} thiết bị, ${summary.existingAccounts} tài khoản. Bỏ qua để tránh ghi đè/xung đột: ${summary.duplicateOrConflictingAssets} thiết bị, ${summary.accountConflicts+summary.accountAlreadyDifferent} tài khoản. Chưa khớp hồ sơ nhân sự: ${summary.unmatchedAccountHolders} liên kết tài khoản, ${summary.unmatchedDeviceHolders} thiết bị; thiết bị sẽ vào kho, tài khoản sẽ chờ đối chiếu.`;}
+  async function previewImport(button){
+    const form=button.form,error=$('assetImportError'),preview=$('assetImportPreview'),apply=form.querySelector('[data-import-apply]');
+    error.textContent='';preview.textContent='Đang kiểm tra file…';button.disabled=true;apply.hidden=true;
+    try{const result=await sendImport(form,false);preview.textContent=importSummary(result.summary)+(result.unmatched?.length?`\nCần đối chiếu tên: ${result.unmatched.map(item=>`${item.name} (dòng ${item.rows.join(', ')})`).join('; ')}`:'');apply.hidden=false;}
+    catch(err){preview.textContent='';error.textContent=err.message;}
+    finally{button.disabled=false;}
+  }
+  async function applyImport(button){
+    const form=button.form,error=$('assetImportError'),preview=$('assetImportPreview'),previewButton=form.querySelector('[data-import-preview]');
+    error.textContent='';button.disabled=true;previewButton.disabled=true;
+    try{const result=await sendImport(form,true);closeModal();await loadList();toast(`Đã nhập ${result.result.importedAssets} thiết bị và ${result.result.importedAccounts} tài khoản.`);}
+    catch(err){error.textContent=err.message;button.disabled=false;previewButton.disabled=false;}
+  }
   async function openPerson(id){
     const person=state.people.find(p=>p.id===String(id));if(!person)return;
     hideAllAccountSecrets();
@@ -253,6 +277,7 @@
       if(state.inventory)loadInventory();else renderPeople();
     });
     $('assetAddButton').addEventListener('click',createForm);
+    $('assetImportButton').addEventListener('click',importForm);
     $('assetList').addEventListener('click',event=>{const secret=event.target.closest('[data-account-secret]');if(secret){toggleAccountSecret(secret);return;}const device=event.target.closest('[data-open-code]');if(device){openCode(device.dataset.openCode);return;}const row=event.target.closest('tr[data-person],tr[data-code]');if(row){if(row.dataset.person)openPerson(row.dataset.person);else openCode(row.dataset.code);}});
     $('assetList').addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&event.target.matches('tr[data-person],tr[data-code]')){event.preventDefault();if(event.target.dataset.person)openPerson(event.target.dataset.person);else openCode(event.target.dataset.code);}});
     $('assetModal').addEventListener('click',event=>{
@@ -274,8 +299,10 @@
         api('/'+encodeURIComponent(state.selected)+'/events?beforeId='+encodeURIComponent(state.detail.nextEventCursor)).then(data=>{state.detail.history.push(...data.items);state.detail.nextEventCursor=data.nextCursor;$('assetTimeline').insertAdjacentHTML('beforeend',data.items.map(eventHtml).join(''));button.hidden=!data.nextCursor;button.disabled=false;}).catch(error=>{button.disabled=false;toast(error.message,'error');});return;
       }
       const action=event.target.closest('[data-action]')?.dataset.action;
-      if(action==='cancel')$('assetActionHost').innerHTML='';
+      if(action==='cancel'){if(event.target.closest('#assetImportForm'))closeModal();else $('assetActionHost').innerHTML='';}
       else if(action)showAction(action).catch(error=>toast(error.message,'error'));
+      if(event.target.closest('[data-import-preview]'))previewImport(event.target.closest('[data-import-preview]'));
+      if(event.target.closest('[data-import-apply]'))applyImport(event.target.closest('[data-import-apply]'));
     });
     $('assetModal').addEventListener('change',event=>{if(event.target.name==='kind')syncPhoneFields(event.target.form);});
     $('assetModal').addEventListener('submit',event=>{
@@ -285,7 +312,7 @@
     document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('assetModal').hidden)closeModal();});
   }
   window.HRAssets={activate(code,user){
-    state.user=user||state.user;$('assetAddButton').hidden=!canManage();
+    state.user=user||state.user;$('assetAddButton').hidden=!canManage();$('assetImportButton').hidden=!canManage();
     if(!state.initialized){state.initialized=true;bind();$('assetTrash').hidden=true;loadPeople().then(()=>{if(code)openCode(code);}).catch(error=>toast(error.message,'error'));}
     else if(code&&code!==state.selected)openCode(code);
   }};

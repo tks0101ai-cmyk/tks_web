@@ -4,12 +4,46 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
+const XLSX = require('xlsx');
 const { PGlite } = require('@electric-sql/pglite');
 const { createHrAssetRoutes } = require('./hrAssetRoutes');
 
 const managerId = '11111111-1111-1111-1111-111111111111';
 const aliceId = '22222222-2222-2222-2222-222222222222';
 const bobId = '33333333-3333-3333-3333-333333333333';
+
+test('asset Excel import previews first, adds both account holders, encrypts secrets, and keeps existing rows', async () => {
+  const previousSecretKey = process.env.HR_ASSET_SECRET_KEY;
+  process.env.HR_ASSET_SECRET_KEY = Buffer.alloc(32, 9).toString('base64');
+  const db = new PGlite();
+  await db.exec(`CREATE TABLE hr_employees(id BIGINT PRIMARY KEY,ho_ten TEXT,bo_phan TEXT,chuc_vu TEXT DEFAULT '',branch TEXT,is_active BOOLEAN DEFAULT true,employment_status TEXT DEFAULT 'active');
+    CREATE TABLE app_users(id UUID PRIMARY KEY,ho_ten TEXT,hr_employee_id BIGINT,is_deleted BOOLEAN DEFAULT false,trang_thai TEXT DEFAULT 'Đang hoạt động');
+    INSERT INTO hr_employees(id,ho_ten,bo_phan,branch) VALUES (1,'Alice','Kế toán','hanoi'),(2,'Bob','Kho','hanoi');
+    INSERT INTO app_users(id,ho_ten,hr_employee_id) VALUES ('${managerId}','Manager',NULL);`);
+  await db.exec(fs.readFileSync(path.join(__dirname, '../db/migrations/0150_hr_assets.sql'), 'utf8'));
+  const pool = { query: (...args) => db.query(...args), connect: async () => ({ query: (...args) => db.query(...args), release() {} }) };
+  const app = express();app.use(express.json());
+  app.use((req,res,next)=>{req.effectiveUserResolved=true;req.user={id:managerId,vaiTro:'Quản lý',permissions:['hr.assets.view','hr.assets.manage','hr.assets.secrets']};next();});
+  app.use(createHrAssetRoutes({pool,notify:async()=>{},logger:{error(){}}}));
+  const server=app.listen(0),base=`http://127.0.0.1:${server.address().port}/api/hr/assets`;
+  const workbook=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook,XLSX.utils.aoa_to_sheet([['KHU VỰC','SĐT','NGƯỜI CẦM','LỊCH SỬ CHUYỂN GIAO','CHỦ SIM','Note'],['HN','0900000000','Alice','','Công ty','']]),'SIM DOANH NGHIỆP');
+  XLSX.utils.book_append_sheet(workbook,XLSX.utils.aoa_to_sheet([['','NHÓM','CHECK','NGƯỜI CẦM CHÍNH','NGƯỜI CẦM TẠM','LỊCH SỬ CHUYỂN GIAO MÁY','EMEI ĐIỆN THOẠI','ICLOUD','PASS ICLOUD','Tele','ZALO','Pass','EMAIL','Pass','FACEBOOK','PASS','CHỦ SIM','Note'],['R1','Media','ok','Alice','Bob','','35345678901234','alice@icloud.test','private-test-secret','','','','','','','','','']]),'DS TÀI KHOẢN');
+  XLSX.utils.book_append_sheet(workbook,XLSX.utils.aoa_to_sheet([['NHÓM','TÊN MÁY','TÊN','LỊCH SỬ BÀN GIAO','CHECK','DÙNG BÀN PHÍM + CHUỘT','NOTE'],['Office','TKS-LAP-01','Bob','','ok','','']]),'DS MÁY TÍNH');
+  const bytes=XLSX.write(workbook,{type:'buffer',bookType:'xlsx'});
+  async function upload(apply){const form=new FormData();form.append('file',new Blob([bytes]),'accounts.xlsx');return fetch(base+'/import'+(apply?'?apply=1':''),{method:'POST',body:form});}
+  try{
+    const preview=await upload(false),previewData=await preview.json();
+    assert.equal(preview.status,200);assert.equal(previewData.summary.accounts,2);assert.equal(previewData.summary.assets,3);
+    assert.doesNotMatch(JSON.stringify(previewData),/private-test-secret/);
+    const applied=await upload(true),appliedData=await applied.json();
+    assert.equal(applied.status,200);assert.equal(appliedData.result.importedAssets,3);assert.equal(appliedData.result.importedAccounts,2);
+    const accounts=(await db.query("SELECT employee_id,kind,login,encrypted_password FROM hr_person_accounts ORDER BY employee_id")).rows;
+    assert.deepEqual(accounts.map(row=>[String(row.employee_id),row.kind,row.login]),[['1','icloud','alice@icloud.test'],['2','icloud','alice@icloud.test']]);
+    assert.doesNotMatch(accounts[0].encrypted_password,/private-test-secret/);
+    const again=await upload(true),againData=await again.json();assert.equal(againData.result.importedAssets,0);assert.equal(againData.result.importedAccounts,0);
+  }finally{server.close();await db.close();if(previousSecretKey===undefined)delete process.env.HR_ASSET_SECRET_KEY;else process.env.HR_ASSET_SECRET_KEY=previousSecretKey;}
+});
 
 test('asset handover, transfer, return, conflicts and append-only history', async () => {
   const previousSecretKey = process.env.HR_ASSET_SECRET_KEY;

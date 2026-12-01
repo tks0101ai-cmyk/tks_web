@@ -834,6 +834,12 @@ Cập nhật gần nhất: 22/11/2026.
 
 Cập nhật gần nhất: 26/11/2026.
 
+## Nhập Excel danh mục tài sản nhân sự — 01/12/2026
+
+API nhập Excel xem trước mặc định, ghi insert-only theo xác nhận; tên người giữ chỉ khớp chính xác sau chuẩn hóa, không tự ghép gần đúng. Thiết bị trùng và tài khoản xung đột/đã có không bị ghi đè. Tài khoản được liên kết đến cả người cầm chính và người cầm tạm; mật khẩu được mã hóa AES-256-GCM. Chỉ Quản lý có đồng thời quyền quản lý tài sản và quyền bí mật được nhập file. Lịch sử trong workbook được giữ ở ghi chú tài sản, không giả lập sự kiện hoặc thông báo bàn giao lịch sử.
+
+Cập nhật gần nhất: 01/12/2026.
+
 
 ## 26/11/2026 — Shared VAT snapshot và hai cột báo cáo
 

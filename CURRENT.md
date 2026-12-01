@@ -89,4 +89,6 @@ Cập nhật gần nhất: 21/11/2026.
 
 - [ ] 26/11 — Thu mua: thêm cột “Mã đơn” dạng text tự do cạnh “TỔNG TỆ” (migration `0148`) — áp migration và deploy web rồi xác nhận sửa, import, xuất snapshot.
 
-Cập nhật gần nhất: 26/11/2026.
+- [ ] 01/12 — Quản lý tài sản: nhập workbook `TÀI KHOẢN HÀ NỘI.xlsx` qua xem trước; đẩy API/UI lên main, đối chiếu mục trùng/không khớp, rồi nhập các dòng an toàn và xác minh trên web.
+
+Cập nhật gần nhất: 01/12/2026.
