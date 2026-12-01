@@ -15,6 +15,9 @@ test('standalone preview manages accounts per person and retains device history'
   const doc=dom.window.document,wait=()=>new Promise(resolve=>setTimeout(resolve,35));
   await wait();
   assert.deepEqual([...doc.querySelectorAll('.asset-grid th')].map(cell=>cell.textContent),['Họ tên','Bộ phận','Chức vụ','Máy tính','Điện thoại + IMEI','SIM','iCloud','Pass iCloud','Tele','Zalo','Pass Zalo','Email','Pass Email','Facebook','Pass Facebook','Chủ SIM','Note']);
+  const personGrid=doc.querySelector('.asset-person-grid');
+  assert.equal(personGrid.querySelectorAll(':scope > colgroup > col').length,personGrid.querySelectorAll(':scope > thead th').length);
+  assert.equal([...personGrid.querySelectorAll(':scope > colgroup > col')].reduce((sum,col)=>sum+parseInt(col.style.width,10),0),2530);
   assert.equal(doc.querySelectorAll('tr[data-person]').length,3);
   assert.equal(doc.querySelectorAll('[data-person="1"] [data-open-code]').length,5);
   doc.querySelector('[data-person="1"] [data-open-code="TKS-LAP-001"]').click();await wait();
