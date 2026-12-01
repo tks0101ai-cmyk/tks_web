@@ -59,7 +59,7 @@
     if(state.controller)state.controller.abort();
     const controller=new AbortController();state.controller=controller;const requestId=++state.requestId;
     if(!append){state.items=[];state.cursor=null;$('assetList').innerHTML='<div class="asset-grid-loading">Đang tải danh sách thiết bị…</div>';}
-    const params=new URLSearchParams({q:'',branch:$('assetBranch').value,status:'',employeeId:'',limit:'60'});
+    const params=new URLSearchParams({q:$('assetSearch').value.trim(),branch:$('assetBranch').value,status:'',employeeId:'',limit:'60'});
     if($('assetTrash').checked)params.set('deleted','true');
     if(append&&state.cursor)params.set('cursor',state.cursor);
     try{
@@ -273,7 +273,7 @@
   }
   function bind(){
     let timer;
-    $('assetSearch').addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(()=>{if(!state.inventory)renderPeople();},180);});
+    $('assetSearch').addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(()=>{if(state.inventory)loadInventory();else renderPeople();},180);});
     $('assetBranch').addEventListener('change',()=>state.inventory?loadInventory():renderPeople());
     for(const id of ['assetStatus','assetHolder'])$(id).addEventListener('change',renderPeople);
     $('assetTrash').addEventListener('change',()=>loadInventory());
@@ -282,7 +282,9 @@
       state.inventory=!state.inventory;
       $('assetInventoryButton').textContent=state.inventory?'← Danh sách nhân sự':'Danh mục thiết bị';
       for(const id of ['assetStatus','assetHolder','assetTrash'])$(id).hidden=state.inventory?id!=='assetTrash':id==='assetTrash';
-      $('assetSearch').hidden=state.inventory;
+      $('assetSearch').value='';
+      $('assetSearch').placeholder=state.inventory?'Tìm mã máy, tên thiết bị hoặc serial':'Tìm nhân sự, mã máy hoặc tài khoản';
+      window.TKSSearchClear?.sync($('assetSearch'));
       if(state.inventory)loadInventory();else renderPeople();
     });
     $('assetAddButton').addEventListener('click',createForm);
