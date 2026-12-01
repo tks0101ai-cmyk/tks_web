@@ -10,6 +10,29 @@
   const date=value=>value?new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short'}).format(new Date(value)):'—';
   const canManage=()=>state.user?.vaiTro==='Quản lý'&&!!window.TKSNav?.can('hr.assets.manage');
   const canSecret=()=>state.user?.vaiTro==='Quản lý'&&!!window.TKSNav?.can('hr.assets.secrets');
+  const accountCellMarkup=(personId,kind,login,hasPassword)=>`<div class="asset-account-cell"><span class="asset-account-login">${esc(login||'—')}</span>${hasPassword&&canSecret()?`<button type="button" class="asset-secret-hint" data-account-secret data-person-id="${esc(personId)}" data-account-kind="${esc(kind)}" aria-expanded="false" title="Bấm để xem mật khẩu">•••• <span>Hiện</span></button><span class="asset-inline-secret" hidden aria-live="polite"></span>`:''}</div>`;
+  function hideAccountSecret(button){
+    const secret=button.nextElementSibling,token=(Number(button.dataset.revealToken)||0)+1;
+    button.dataset.revealToken=String(token);button.disabled=false;button.setAttribute('aria-expanded','false');button.innerHTML='•••• <span>Hiện</span>';
+    if(secret){secret.hidden=true;secret.textContent='';}
+  }
+  function hideAllAccountSecrets(except=null){document.querySelectorAll('[data-account-secret]').forEach(button=>{if(button!==except)hideAccountSecret(button);});}
+  async function toggleAccountSecret(button){
+    if(!canSecret())return;
+    const secret=button.nextElementSibling;if(!secret)return;
+    if(button.getAttribute('aria-expanded')==='true'){hideAccountSecret(button);return;}
+    hideAllAccountSecrets(button);
+    const token=(Number(button.dataset.revealToken)||0)+1;button.dataset.revealToken=String(token);button.disabled=true;secret.hidden=false;secret.textContent='Đang tải mật khẩu…';
+    try{
+      const result=await api('/people/'+encodeURIComponent(button.dataset.personId)+'/accounts/'+encodeURIComponent(button.dataset.accountKind)+'/password',{cache:'no-store'});
+      if(!button.isConnected||button.dataset.revealToken!==String(token))return;
+      secret.textContent=result.value;button.disabled=false;button.setAttribute('aria-expanded','true');button.innerHTML='Ẩn';
+      setTimeout(()=>{if(button.isConnected&&button.dataset.revealToken===String(token))hideAccountSecret(button);},20000);
+    }catch(error){
+      if(!button.isConnected||button.dataset.revealToken!==String(token))return;
+      secret.textContent=error.message;button.disabled=false;button.setAttribute('aria-expanded','true');button.innerHTML='Đóng';
+    }
+  }
   const accountFields=[['imei','IMEI điện thoại'],['simOwner','Chủ SIM']];
   const personAccountKinds=[['icloud','iCloud'],['telegram','Telegram'],['zalo','Zalo'],['email','Email'],['facebook','Facebook']];
   async function api(path,options={}){
@@ -51,7 +74,7 @@
   function renderPeople(){
     const q=$('assetSearch').value.trim().toLocaleLowerCase('vi');
     const branch=$('assetBranch').value,status=$('assetStatus').value,devices=$('assetHolder').value;
-    const labels=['Họ và tên','Bộ phận','Chức vụ','Máy tính','Điện thoại + IMEI','SIM','iCloud','Pass iCloud','Tele','Zalo','Pass Zalo','Email','Pass Email','Facebook','Pass Facebook','Chủ SIM','Note'];
+    const labels=['Họ và tên','Bộ phận','Chức vụ','Máy tính','Điện thoại + IMEI','SIM','iCloud','Tele','Zalo','Email','Facebook','Chủ SIM','Note'];
     const textWidth=value=>Math.ceil(32+Array.from(String(value||'')).reduce((total,char)=>total+(char.charCodeAt(0)>255?1.6:1),0)*7.5);
     const contentWidth=(values,maxWidth,extra=0)=>Math.min(maxWidth,Math.max(32,...values.map(textWidth))+extra);
     const roleTone=value=>{const key=String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').trim().toLowerCase();let hash=0;for(const ch of key)hash=(hash*31+ch.charCodeAt(0))>>>0;return hash%8;};
@@ -60,8 +83,7 @@
       const detail=device=>kind==='phone'?[device.name,device.imei&&`IMEI ${device.imei}`].filter(Boolean).join(' · '):kind==='sim'?[device.name,device.serialNumber].filter(Boolean).join(' · '):device.name;
       return matches.length?matches.map(device=>`<button type="button" class="asset-device-code" data-open-code="${esc(device.code)}" title="${esc([device.name,device.imei&&'IMEI '+device.imei,device.serialNumber].filter(Boolean).join(' · '))}" aria-label="Xem lịch sử ${esc(device.code)} · ${esc(device.name)}"><strong>${esc(device.code)}</strong>${detail(device)?`<small>${esc(detail(device))}</small>`:''}</button>`).join(''):'—';
     };
-    const account=(person,kind)=>person.accountLogins?.[kind]?.login||'—';
-    const mask=(person,kind)=>person.accountLogins?.[kind]?.hasPassword?'••••':'—';
+    const accountCell=(person,kind)=>accountCellMarkup(person.id,kind,person.accountLogins?.[kind]?.login,person.accountLogins?.[kind]?.hasPassword);
     const rows=state.people.filter(p=>(!q||[p.name,p.department,p.id,...(p.devices||[]).flatMap(device=>[device.code,device.name]),...Object.values(p.accountLogins||{}).map(value=>value.login)].some(value=>String(value||'').toLocaleLowerCase('vi').includes(q)))&&
       (!branch||p.branch===branch)&&(!status||(status==='active'?p.canReceive:!p.canReceive))&&
       (!devices||(devices==='assigned'?p.assetCount>0:p.assetCount===0))).map(p=>{
@@ -69,17 +91,17 @@
         const phones=computers.filter(d=>d.kind==='phone'),sims=computers.filter(d=>d.kind==='sim');
         const noteParts=[...computers.map(d=>d.conditionNote),...Object.values(p.accountLogins||{}).map(a=>a.note)].filter(Boolean);
         const simOwners=[...new Set(computers.map(d=>d.simOwner).filter(Boolean))].join(' · ');
-        const cells=[p.department||'—',p.jobTitle||'—',null,null,null,account(p,'icloud'),mask(p,'icloud'),account(p,'telegram'),account(p,'zalo'),mask(p,'zalo'),account(p,'email'),mask(p,'email'),account(p,'facebook'),mask(p,'facebook'),simOwners||'—',noteParts.join(' · ')||'—'];
+        const cells=[p.department||'—',p.jobTitle||'—',null,null,null,accountCell(p,'icloud'),accountCell(p,'telegram'),accountCell(p,'zalo'),accountCell(p,'email'),accountCell(p,'facebook'),simOwners||'—',noteParts.join(' · ')||'—'];
         return `<tr data-person="${esc(p.id)}" tabindex="0" aria-label="Mở hồ sơ ${esc(p.name)}"><td class="employee-text emp-name-cell">${esc(p.name)||'—'}</td>${cells.map((value,index)=>{
           if(index===1)return `<td class="employee-text">${value?`<span class="emp-pill emp-tone-${roleTone(value)}">${esc(value)}</span>`:'—'}</td>`;
           const employeeText=index===0?' class="employee-text"':'';
-          return `<td${employeeText}>${index>=2&&index<=4?deviceCodes(p,['computer','phone','sim'][index-2]):esc(value)}</td>`;
+          return `<td${employeeText}>${index>=2&&index<=4?deviceCodes(p,['computer','phone','sim'][index-2]):value}</td>`;
         }).join('')}</tr>`;
       }).join('');
-    const columnWidths=[contentWidth(state.people.map(person=>person.name),240),contentWidth(state.people.map(person=>person.department),150),contentWidth(state.people.map(person=>person.jobTitle),180,34),200,200,200,140,100,140,140,100,140,100,140,100,150,220];
+    const columnWidths=[contentWidth(state.people.map(person=>person.name),240),contentWidth(state.people.map(person=>person.department),150),contentWidth(state.people.map(person=>person.jobTitle),180,34),200,200,200,190,160,190,190,190,150,220];
     const columns=`<colgroup>${columnWidths.map(width=>`<col style="width:${width}px">`).join('')}</colgroup>`;
     const tableWidth=columnWidths.reduce((total,width)=>total+width,0);
-    $('assetList').innerHTML=`<table class="asset-grid asset-person-grid" style="width:${tableWidth}px" aria-label="Nhân sự, thiết bị và tài khoản">${columns}<thead><tr>${labels.map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead><tbody>${rows||'<tr><td colspan="17" class="asset-grid-empty">Không có nhân sự phù hợp.</td></tr>'}</tbody></table>`;
+    $('assetList').innerHTML=`<table class="asset-grid asset-person-grid" style="width:${tableWidth}px" aria-label="Nhân sự, thiết bị và tài khoản">${columns}<thead><tr>${labels.map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead><tbody>${rows||'<tr><td colspan="13" class="asset-grid-empty">Không có nhân sự phù hợp.</td></tr>'}</tbody></table>`;
     $('assetMore').hidden=true;
   }
   async function loadList(){await loadPeople();if(state.inventory)await loadInventory();}
@@ -95,6 +117,7 @@
   function modalShell(title,body){return `<div class="asset-modal-head"><div><span class="asset-code">TÀI SẢN NHÂN SỰ</span><h4 id="assetModalTitle">${esc(title)}</h4></div><button type="button" class="asset-modal-close" aria-label="Đóng">✕</button></div><div class="asset-modal-body">${body}</div>`;}
   async function openPerson(id){
     const person=state.people.find(p=>p.id===String(id));if(!person)return;
+    hideAllAccountSecrets();
     state.person=person;state.selected=null;state.detail=null;
     showModal(modalShell(person.name,'<div class="asset-grid-loading">Đang tải hồ sơ nhân sự…</div>'));
     try{
@@ -116,10 +139,10 @@
     const deviceRows=devices.map(a=>`<tr><td><button type="button" class="asset-code-link" data-open-code="${esc(a.code)}">${esc(a.code)}</button></td><td>${esc(kindName[a.kind])}</td><td>${esc(a.name)}</td><td>${esc(a.serialNumber||'—')}</td><td>${esc(statusName[a.status])}</td></tr>`).join('');
     const accountRows=personAccountKinds.map(([kind,label])=>{
       const account=accounts.find(item=>item.kind===kind);
-      return `<tr><td>${esc(label)}</td><td>${esc(account?.login||'—')}</td><td>${account?.hasPassword?'<span class="asset-secret-mask">••••</span>':'—'}</td><td>${esc(account?.note||'—')}</td><td>${canManage()?`<button type="button" class="asset-btn" data-account-edit="${kind}">${account?'Sửa':'Thêm'}</button>${account?` <button type="button" class="asset-btn asset-btn-danger" data-account-delete="${kind}">Xóa</button>`:''}${account?.hasPassword&&canSecret()?` <button type="button" class="asset-btn" data-account-reveal="${kind}">Xem mật khẩu</button>`:''}`:''}</td></tr>`;
+      return `<tr><td>${esc(label)}</td><td>${accountCellMarkup(person.id,kind,account?.login,account?.hasPassword)}</td><td>${esc(account?.note||'—')}</td><td>${canManage()?`<button type="button" class="asset-btn" data-account-edit="${kind}">${account?'Sửa':'Thêm'}</button>${account?` <button type="button" class="asset-btn asset-btn-danger" data-account-delete="${kind}">Xóa</button>`:''}`:''}</td></tr>`;
     }).join('');
     const events=(state.accounts?.history||[]).filter(e=>e.action!=='revealed').map(e=>`<div class="asset-event"><strong>${esc(personAccountKinds.find(([kind])=>kind===e.kind)?.[1]||e.kind)} · ${esc(e.action==='cleared'?'Xóa tài khoản':e.action==='password_changed'?'Cập nhật tài khoản / mật khẩu':'Lưu tài khoản')}</strong><time>${esc(date(e.recordedAt))} · ${esc(e.actor)}</time><p>${esc(e.oldLogin||'—')} → ${esc(e.newLogin||'—')}</p></div>`).join('');
-    showModal(modalShell(person.name,`<div class="asset-detail-meta">${esc(person.department||'—')} · ${esc(branchName(person.branch))} · ${person.canReceive?'Đang làm việc':'Không còn làm việc'}</div><div class="asset-section-heading"><h5 class="asset-section-title">Thiết bị đang giữ (${devices.length})</h5>${canManage()&&person.canReceive?'<button type="button" class="asset-btn asset-btn-primary" data-person-assign>+ Bàn giao từ kho</button>':''}</div><div class="asset-subtable"><table class="asset-grid"><thead><tr><th>Mã máy</th><th>Loại</th><th>Tên máy / thiết bị</th><th>Serial</th><th>Trạng thái</th></tr></thead><tbody>${deviceRows||'<tr><td colspan="5" class="asset-grid-empty">Chưa có thiết bị được bàn giao.</td></tr>'}</tbody></table></div><p class="asset-help">Chọn mã máy để xem toàn bộ lịch sử bàn giao của thiết bị.</p><div id="assetActionHost"></div><h5 class="asset-section-title">Tài khoản của nhân sự</h5><div class="asset-subtable"><table class="asset-grid"><thead><tr><th>Loại</th><th>Tài khoản</th><th>Mật khẩu</th><th>Ghi chú</th><th>Thao tác</th></tr></thead><tbody>${accountRows}</tbody></table></div><div id="assetSecretReveal" aria-live="polite"></div><h5 class="asset-section-title">Lịch sử tài khoản</h5><div class="asset-timeline">${events||'<p class="asset-help">Chưa có thay đổi.</p>'}</div>`));
+    showModal(modalShell(person.name,`<div class="asset-detail-meta">${esc(person.department||'—')} · ${esc(branchName(person.branch))} · ${person.canReceive?'Đang làm việc':'Không còn làm việc'}</div><div class="asset-section-heading"><h5 class="asset-section-title">Thiết bị đang giữ (${devices.length})</h5>${canManage()&&person.canReceive?'<button type="button" class="asset-btn asset-btn-primary" data-person-assign>+ Bàn giao từ kho</button>':''}</div><div class="asset-subtable"><table class="asset-grid"><thead><tr><th>Mã máy</th><th>Loại</th><th>Tên máy / thiết bị</th><th>Serial</th><th>Trạng thái</th></tr></thead><tbody>${deviceRows||'<tr><td colspan="5" class="asset-grid-empty">Chưa có thiết bị được bàn giao.</td></tr>'}</tbody></table></div><p class="asset-help">Chọn mã máy để xem toàn bộ lịch sử bàn giao của thiết bị.</p><div id="assetActionHost"></div><h5 class="asset-section-title">Tài khoản của nhân sự</h5><div class="asset-subtable"><table class="asset-grid"><thead><tr><th>Loại</th><th>Tài khoản</th><th>Ghi chú</th><th>Thao tác</th></tr></thead><tbody>${accountRows}</tbody></table></div><h5 class="asset-section-title">Lịch sử tài khoản</h5><div class="asset-timeline">${events||'<p class="asset-help">Chưa có thay đổi.</p>'}</div>`));
   }
   async function showAvailableDevices(){
     if(!canManage()||!state.person?.canReceive)return;
@@ -153,11 +176,6 @@
     try{await api('/people/'+person.id+'/accounts/'+kind,{method:'DELETE',body:JSON.stringify({expectedVersion:account.version})});await loadPeople();await openPerson(person.id);toast('Đã xóa tài khoản khỏi hồ sơ.');}
     catch(error){toast(error.message,'error');}
   }
-  async function revealPersonAccount(kind){
-    const person=state.person,host=$('assetSecretReveal');host.textContent='Đang mở mật khẩu…';
-    try{const result=await api('/people/'+person.id+'/accounts/'+kind+'/password',{cache:'no-store'});if(state.person?.id!==person.id)return;host.textContent=result.value;host.className='asset-secret-reveal';setTimeout(()=>{if(host.isConnected)host.textContent='';},20000);}
-    catch(error){if(host.isConnected)host.textContent=error.message;}
-  }
   function phoneInputs(details={}){
     return `<fieldset class="asset-phone-fields" data-phone-fields><legend>Điện thoại / SIM</legend><div class="asset-form-grid">${accountFields.map(([field,label])=>`<label>${label}<input name="details.${field}" value="${esc(details[field])}" maxlength="200" autocomplete="off"></label>`).join('')}</div></fieldset>`;
   }
@@ -180,6 +198,7 @@
     showModal(modalShell(asset.code+' · '+asset.name,`${state.person?'<button type="button" class="asset-btn" data-person-back>← Hồ sơ nhân sự</button>':''}<div class="asset-detail-meta"><span class="asset-pill ${esc(asset.status)}">${esc(asset.deletedAt?'Thùng rác':statusName[asset.status])}</span><span>${esc(kindName[asset.kind])} · ${branchName(asset.branch)}</span></div><div class="asset-facts"><div class="asset-fact"><span>Người đang giữ</span><strong>${esc(asset.holderName||'Chưa bàn giao')}</strong></div><div class="asset-fact"><span>Serial</span><strong>${esc(asset.serialNumber||'—')}</strong></div><div class="asset-fact"><span>Tình trạng / ghi chú</span><strong>${esc(asset.conditionNote||'—')}</strong></div><div class="asset-fact"><span>Cập nhật</span><strong>${esc(date(asset.updatedAt))}</strong></div></div>${phoneFacts}<div class="asset-actions">${actions}</div><div id="assetActionHost"></div><h5 class="asset-section-title">Lịch sử thiết bị</h5><div class="asset-timeline" id="assetTimeline">${events.map(eventHtml).join('')}</div>${state.detail.nextEventCursor?'<button type="button" class="asset-btn asset-more" id="assetHistoryMore">Xem lịch sử cũ hơn</button>':''}`));
   }
   async function openCode(code){
+    hideAllAccountSecrets();
     state.selected=code;showModal(modalShell('Đang mở hồ sơ…','<div class="asset-grid-loading">Đang tải lịch sử thiết bị…</div>'));
     try{const detail=await api('/'+encodeURIComponent(code));if(state.selected!==code)return;state.detail=detail;renderDetail();
       if(location.hash.startsWith('#assets')&&history.replaceState)history.replaceState(null,'','#assets/'+encodeURIComponent(code));
@@ -232,10 +251,12 @@
       if(state.inventory)loadInventory();else renderPeople();
     });
     $('assetAddButton').addEventListener('click',createForm);
-    $('assetList').addEventListener('click',event=>{const device=event.target.closest('[data-open-code]');if(device){openCode(device.dataset.openCode);return;}const row=event.target.closest('tr[data-person],tr[data-code]');if(row){if(row.dataset.person)openPerson(row.dataset.person);else openCode(row.dataset.code);}});
+    $('assetList').addEventListener('click',event=>{const secret=event.target.closest('[data-account-secret]');if(secret){toggleAccountSecret(secret);return;}const device=event.target.closest('[data-open-code]');if(device){openCode(device.dataset.openCode);return;}const row=event.target.closest('tr[data-person],tr[data-code]');if(row){if(row.dataset.person)openPerson(row.dataset.person);else openCode(row.dataset.code);}});
     $('assetList').addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&event.target.matches('tr[data-person],tr[data-code]')){event.preventDefault();if(event.target.dataset.person)openPerson(event.target.dataset.person);else openCode(event.target.dataset.code);}});
     $('assetModal').addEventListener('click',event=>{
       if(event.target===$('assetModal')||event.target.closest('.asset-modal-close')){closeModal();return;}
+      const accountSecret=event.target.closest('[data-account-secret]');
+      if(accountSecret){toggleAccountSecret(accountSecret);return;}
       if(event.target.closest('[data-person-back]')){openPerson(state.person.id);return;}
       if(event.target.closest('[data-person-assign]')){showAvailableDevices();return;}
       const assignButton=event.target.closest('[data-assign-code]');
@@ -246,8 +267,6 @@
       if(accountEdit){editPersonAccount(accountEdit);return;}
       const accountDelete=event.target.closest('[data-account-delete]')?.dataset.accountDelete;
       if(accountDelete){deletePersonAccount(accountDelete);return;}
-      const accountReveal=event.target.closest('[data-account-reveal]')?.dataset.accountReveal;
-      if(accountReveal){revealPersonAccount(accountReveal);return;}
       if(event.target.id==='assetHistoryMore'){
         const button=event.target;button.disabled=true;
         api('/'+encodeURIComponent(state.selected)+'/events?beforeId='+encodeURIComponent(state.detail.nextEventCursor)).then(data=>{state.detail.history.push(...data.items);state.detail.nextEventCursor=data.nextCursor;$('assetTimeline').insertAdjacentHTML('beforeend',data.items.map(eventHtml).join(''));button.hidden=!data.nextCursor;button.disabled=false;}).catch(error=>{button.disabled=false;toast(error.message,'error');});return;

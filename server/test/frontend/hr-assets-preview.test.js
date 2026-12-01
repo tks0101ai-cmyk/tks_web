@@ -14,7 +14,7 @@ test('standalone preview manages accounts per person and retains device history'
   dom.window.eval(scripts[0].textContent);dom.window.eval(js);dom.window.eval(scripts[2].textContent);
   const doc=dom.window.document,wait=()=>new Promise(resolve=>setTimeout(resolve,35));
   await wait();
-  assert.deepEqual([...doc.querySelectorAll('.asset-grid th')].map(cell=>cell.textContent),['Họ và tên','Bộ phận','Chức vụ','Máy tính','Điện thoại + IMEI','SIM','iCloud','Pass iCloud','Tele','Zalo','Pass Zalo','Email','Pass Email','Facebook','Pass Facebook','Chủ SIM','Note']);
+  assert.deepEqual([...doc.querySelectorAll('.asset-grid th')].map(cell=>cell.textContent),['Họ và tên','Bộ phận','Chức vụ','Máy tính','Điện thoại + IMEI','SIM','iCloud','Tele','Zalo','Email','Facebook','Chủ SIM','Note']);
   const personGrid=doc.querySelector('.asset-person-grid');
   assert.equal(personGrid.querySelectorAll(':scope > colgroup > col').length,personGrid.querySelectorAll(':scope > thead th').length);
   const widths=[...personGrid.querySelectorAll(':scope > colgroup > col')].map(col=>parseInt(col.style.width,10));
@@ -24,6 +24,10 @@ test('standalone preview manages accounts per person and retains device history'
   assert.ok(doc.querySelector('[data-person="1"] td.emp-name-cell.employee-text'));
   assert.ok(doc.querySelector('[data-person="1"] td:nth-child(2).employee-text'));
   assert.match(doc.querySelector('[data-person="1"] td:nth-child(3) .emp-pill')?.className||'',/emp-tone-[0-7]/);
+  assert.equal(personGrid.querySelectorAll('[data-account-secret]').length,1);
+  const mainPassword=personGrid.querySelector('[data-account-kind="email"]');mainPassword.click();await wait();
+  assert.equal(mainPassword.nextElementSibling.textContent,'demo-only-secret');
+  mainPassword.click();assert.equal(mainPassword.nextElementSibling.hidden,true);
   assert.equal(doc.querySelectorAll('[data-person="1"] [data-open-code]').length,5);
   doc.querySelector('[data-person="1"] [data-open-code="TKS-LAP-001"]').click();await wait();
   assert.match(doc.querySelector('.asset-timeline').textContent,/Bàn giao/);
@@ -31,6 +35,10 @@ test('standalone preview manages accounts per person and retains device history'
   doc.querySelector('[data-person="1"]').click();await wait();
   assert.match(doc.querySelector('#assetDetail').textContent,/TKS-LAP-001/);
   assert.match(doc.querySelector('#assetDetail').textContent,/minhanh@example.test/);
+  assert.equal(doc.querySelectorAll('.asset-subtable')[1].querySelectorAll('th').length,4);
+  const modalPassword=doc.querySelector('#assetDetail [data-account-kind="email"]');modalPassword.click();await wait();
+  assert.equal(modalPassword.nextElementSibling.textContent,'demo-only-secret');
+  modalPassword.click();
   doc.querySelector('[data-person-assign]').click();await wait();
   doc.querySelector('[data-assign-code="TKS-LAP-004"]').click();await wait();
   assert.ok(doc.querySelector('[data-open-code="TKS-LAP-004"]'));
