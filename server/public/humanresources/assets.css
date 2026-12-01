@@ -52,13 +52,8 @@
 @media(max-width:1150px){.asset-filters{grid-template-columns:repeat(3,minmax(0,1fr))}.asset-search{grid-column:1/-1}.asset-trash-toggle{justify-content:flex-start}}
 @media(max-width:650px){.asset-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.asset-search{grid-column:1/-1}.asset-modal-overlay{padding:8px}.asset-modal{max-height:calc(100vh - 16px)}.asset-modal-head,.asset-modal-body{padding-left:15px;padding-right:15px}}
 .asset-heading-actions{display:flex;gap:8px;flex-wrap:wrap}
-.asset-person-grid{width:2530px;min-width:2530px;max-width:none;table-layout:fixed}
+.asset-person-grid{width:0;min-width:0;max-width:none;table-layout:fixed}
 .asset-list>.asset-grid:not(.asset-person-grid){min-width:1450px}
-.asset-person-grid col:nth-child(1){width:180px}
-.asset-person-grid col:nth-child(4),.asset-person-grid col:nth-child(5),.asset-person-grid col:nth-child(6){width:200px}
-.asset-person-grid col:nth-child(8),.asset-person-grid col:nth-child(11),.asset-person-grid col:nth-child(13),.asset-person-grid col:nth-child(15){width:100px}
-.asset-person-grid col:nth-child(16){width:150px}
-.asset-person-grid col:nth-child(17){width:220px}
 .asset-person-grid th:nth-child(8),.asset-person-grid td:nth-child(8),.asset-person-grid th:nth-child(11),.asset-person-grid td:nth-child(11),.asset-person-grid th:nth-child(13),.asset-person-grid td:nth-child(13),.asset-person-grid th:nth-child(15),.asset-person-grid td:nth-child(15){text-align:center}
 .asset-person-grid td:nth-child(4),.asset-person-grid td:nth-child(5),.asset-person-grid td:nth-child(6){white-space:normal}
 .asset-device-code{display:inline-flex;flex-direction:column;align-items:flex-start;gap:3px;margin:2px 5px 2px 0;padding:5px 7px;border:1px solid var(--border);border-radius:6px;background:var(--asset-inset);color:var(--blue);font:700 10px var(--font-data);cursor:pointer;white-space:normal;text-align:left;max-width:100%}
@@ -99,6 +94,13 @@
 #hrSubtab-assets .asset-grid{font-size:11px}
 #hrSubtab-assets .asset-grid th{height:43px;padding:10px 11px;background:color-mix(in srgb,var(--asset-inset) 92%,var(--blue));font-size:10px;letter-spacing:.015em;box-shadow:0 1px 0 rgba(255,255,255,.025) inset}
 #hrSubtab-assets .asset-grid td{height:48px;padding:8px 10px;border-right-color:color-mix(in srgb,var(--border) 78%,transparent);transition:background-color .12s ease}
+#hrSubtab-assets .asset-person-grid th:nth-child(-n+3){color:var(--muted);font-size:12.5px;font-weight:600;letter-spacing:0;text-transform:none}
+#hrSubtab-assets .asset-person-grid td:nth-child(-n+3){height:auto;padding-top:9px;padding-bottom:9px;font-size:13.5px;vertical-align:middle;text-align:left;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+#hrSubtab-assets .asset-person-grid td:first-child{font-weight:600;color:var(--text)}
+#hrSubtab-assets .asset-person-grid .emp-pill{display:inline-block;max-width:100%;padding:4px 14px;border-radius:8px;font-size:12.5px;font-weight:600;line-height:1.3;background:color-mix(in srgb,var(--tone) 22%,transparent);color:color-mix(in srgb,var(--tone) 70%,#000);white-space:normal;overflow-wrap:anywhere;vertical-align:middle}
+#hrSubtab-assets .asset-person-grid .emp-tone-0{--tone:#6366f1}#hrSubtab-assets .asset-person-grid .emp-tone-1{--tone:#10b981}#hrSubtab-assets .asset-person-grid .emp-tone-2{--tone:#f59e0b}#hrSubtab-assets .asset-person-grid .emp-tone-3{--tone:#ec4899}
+#hrSubtab-assets .asset-person-grid .emp-tone-4{--tone:#06b6d4}#hrSubtab-assets .asset-person-grid .emp-tone-5{--tone:#ef4444}#hrSubtab-assets .asset-person-grid .emp-tone-6{--tone:#8b5cf6}#hrSubtab-assets .asset-person-grid .emp-tone-7{--tone:#84cc16}
+:root[data-theme="dark"] #hrSubtab-assets .asset-person-grid .emp-pill{color:color-mix(in srgb,var(--tone) 45%,#fff)}
 #hrSubtab-assets .asset-person-grid th:first-child,#hrSubtab-assets .asset-person-grid td:first-child{box-shadow:2px 0 8px rgba(0,0,0,.12)}
 #hrSubtab-assets .asset-person-grid tbody tr:nth-child(even) td:first-child{background:color-mix(in srgb,var(--asset-inset) 92%,var(--blue))}
 #hrSubtab-assets .asset-person-grid tbody tr:hover td:first-child,#hrSubtab-assets .asset-person-grid tbody tr:focus td:first-child{background:color-mix(in srgb,var(--blue) 17%,var(--asset-inset))}

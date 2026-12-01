@@ -14,11 +14,16 @@ test('standalone preview manages accounts per person and retains device history'
   dom.window.eval(scripts[0].textContent);dom.window.eval(js);dom.window.eval(scripts[2].textContent);
   const doc=dom.window.document,wait=()=>new Promise(resolve=>setTimeout(resolve,35));
   await wait();
-  assert.deepEqual([...doc.querySelectorAll('.asset-grid th')].map(cell=>cell.textContent),['Họ tên','Bộ phận','Chức vụ','Máy tính','Điện thoại + IMEI','SIM','iCloud','Pass iCloud','Tele','Zalo','Pass Zalo','Email','Pass Email','Facebook','Pass Facebook','Chủ SIM','Note']);
+  assert.deepEqual([...doc.querySelectorAll('.asset-grid th')].map(cell=>cell.textContent),['Họ và tên','Bộ phận','Chức vụ','Máy tính','Điện thoại + IMEI','SIM','iCloud','Pass iCloud','Tele','Zalo','Pass Zalo','Email','Pass Email','Facebook','Pass Facebook','Chủ SIM','Note']);
   const personGrid=doc.querySelector('.asset-person-grid');
   assert.equal(personGrid.querySelectorAll(':scope > colgroup > col').length,personGrid.querySelectorAll(':scope > thead th').length);
-  assert.equal([...personGrid.querySelectorAll(':scope > colgroup > col')].reduce((sum,col)=>sum+parseInt(col.style.width,10),0),2530);
+  const widths=[...personGrid.querySelectorAll(':scope > colgroup > col')].map(col=>parseInt(col.style.width,10));
+  assert.equal(widths.reduce((sum,width)=>sum+width,0),parseInt(personGrid.style.width,10));
+  assert.ok(widths[0]<=240&&widths[1]<=150&&widths[2]<=180);
   assert.equal(doc.querySelectorAll('tr[data-person]').length,3);
+  assert.ok(doc.querySelector('[data-person="1"] td.emp-name-cell.employee-text'));
+  assert.ok(doc.querySelector('[data-person="1"] td:nth-child(2).employee-text'));
+  assert.match(doc.querySelector('[data-person="1"] td:nth-child(3) .emp-pill')?.className||'',/emp-tone-[0-7]/);
   assert.equal(doc.querySelectorAll('[data-person="1"] [data-open-code]').length,5);
   doc.querySelector('[data-person="1"] [data-open-code="TKS-LAP-001"]').click();await wait();
   assert.match(doc.querySelector('.asset-timeline').textContent,/Bàn giao/);

@@ -51,7 +51,10 @@
   function renderPeople(){
     const q=$('assetSearch').value.trim().toLocaleLowerCase('vi');
     const branch=$('assetBranch').value,status=$('assetStatus').value,devices=$('assetHolder').value;
-    const labels=['Họ tên','Bộ phận','Chức vụ','Máy tính','Điện thoại + IMEI','SIM','iCloud','Pass iCloud','Tele','Zalo','Pass Zalo','Email','Pass Email','Facebook','Pass Facebook','Chủ SIM','Note'];
+    const labels=['Họ và tên','Bộ phận','Chức vụ','Máy tính','Điện thoại + IMEI','SIM','iCloud','Pass iCloud','Tele','Zalo','Pass Zalo','Email','Pass Email','Facebook','Pass Facebook','Chủ SIM','Note'];
+    const textWidth=value=>Math.ceil(32+Array.from(String(value||'')).reduce((total,char)=>total+(char.charCodeAt(0)>255?1.6:1),0)*7.5);
+    const contentWidth=(values,maxWidth,extra=0)=>Math.min(maxWidth,Math.max(32,...values.map(textWidth))+extra);
+    const roleTone=value=>{const key=String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').trim().toLowerCase();let hash=0;for(const ch of key)hash=(hash*31+ch.charCodeAt(0))>>>0;return hash%8;};
     const deviceCodes=(person,kind)=>{
       const matches=(person.devices||[]).filter(device=>device.kind===kind);
       const detail=device=>kind==='phone'?[device.name,device.imei&&`IMEI ${device.imei}`].filter(Boolean).join(' · '):kind==='sim'?[device.name,device.serialNumber].filter(Boolean).join(' · '):device.name;
@@ -67,11 +70,16 @@
         const noteParts=[...computers.map(d=>d.conditionNote),...Object.values(p.accountLogins||{}).map(a=>a.note)].filter(Boolean);
         const simOwners=[...new Set(computers.map(d=>d.simOwner).filter(Boolean))].join(' · ');
         const cells=[p.department||'—',p.jobTitle||'—',null,null,null,account(p,'icloud'),mask(p,'icloud'),account(p,'telegram'),account(p,'zalo'),mask(p,'zalo'),account(p,'email'),mask(p,'email'),account(p,'facebook'),mask(p,'facebook'),simOwners||'—',noteParts.join(' · ')||'—'];
-        return `<tr data-person="${esc(p.id)}" tabindex="0" aria-label="Mở hồ sơ ${esc(p.name)}"><td><button type="button" class="asset-code-link">${esc(p.name)}</button></td>${cells.map((value,index)=>`<td>${index>=2&&index<=4?deviceCodes(p,['computer','phone','sim'][index-2]):esc(value)}</td>`).join('')}</tr>`;
+        return `<tr data-person="${esc(p.id)}" tabindex="0" aria-label="Mở hồ sơ ${esc(p.name)}"><td class="employee-text emp-name-cell">${esc(p.name)||'—'}</td>${cells.map((value,index)=>{
+          if(index===1)return `<td class="employee-text">${value?`<span class="emp-pill emp-tone-${roleTone(value)}">${esc(value)}</span>`:'—'}</td>`;
+          const employeeText=index===0?' class="employee-text"':'';
+          return `<td${employeeText}>${index>=2&&index<=4?deviceCodes(p,['computer','phone','sim'][index-2]):esc(value)}</td>`;
+        }).join('')}</tr>`;
       }).join('');
-    const columnWidths=[180,140,140,200,200,200,140,100,140,140,100,140,100,140,100,150,220];
+    const columnWidths=[contentWidth(state.people.map(person=>person.name),240),contentWidth(state.people.map(person=>person.department),150),contentWidth(state.people.map(person=>person.jobTitle),180,34),200,200,200,140,100,140,140,100,140,100,140,100,150,220];
     const columns=`<colgroup>${columnWidths.map(width=>`<col style="width:${width}px">`).join('')}</colgroup>`;
-    $('assetList').innerHTML=`<table class="asset-grid asset-person-grid" aria-label="Nhân sự, thiết bị và tài khoản">${columns}<thead><tr>${labels.map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead><tbody>${rows||'<tr><td colspan="17" class="asset-grid-empty">Không có nhân sự phù hợp.</td></tr>'}</tbody></table>`;
+    const tableWidth=columnWidths.reduce((total,width)=>total+width,0);
+    $('assetList').innerHTML=`<table class="asset-grid asset-person-grid" style="width:${tableWidth}px" aria-label="Nhân sự, thiết bị và tài khoản">${columns}<thead><tr>${labels.map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead><tbody>${rows||'<tr><td colspan="17" class="asset-grid-empty">Không có nhân sự phù hợp.</td></tr>'}</tbody></table>`;
     $('assetMore').hidden=true;
   }
   async function loadList(){await loadPeople();if(state.inventory)await loadInventory();}
