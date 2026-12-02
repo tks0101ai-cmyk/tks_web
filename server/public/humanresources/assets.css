@@ -168,15 +168,9 @@
 #hrSubtab-assets .asset-person-grid thead th:nth-child(n+7):nth-child(-n+11){background:color-mix(in srgb,#8b5cf6 17%,var(--asset-inset));border-top:2px solid #a78bfa}
 #hrSubtab-assets .asset-person-grid thead th:nth-child(n+12){background:color-mix(in srgb,#10b981 16%,var(--asset-inset));border-top:2px solid #34d399}
 #hrSubtab-assets .asset-person-grid thead th:first-child{z-index:10}
-#hrSubtab-assets .asset-person-grid thead th{height:72px;padding:4px 5px;vertical-align:middle}
-#hrSubtab-assets .asset-person-heading{display:flex;min-width:0;height:100%;flex-direction:column;align-items:stretch;justify-content:center;gap:3px}
-#hrSubtab-assets .asset-person-heading .asset-sort-button{flex:none;height:auto;min-height:27px;padding:4px 3px;gap:5px}
+#hrSubtab-assets .asset-person-grid thead th{height:43px;padding:0 5px;vertical-align:middle}
 #hrSubtab-assets .asset-person-grid thead th{position:sticky;top:0;z-index:12}
 #hrSubtab-assets .asset-person-grid thead th:first-child{z-index:14}
-#hrSubtab-assets .asset-header-filter{box-sizing:border-box;display:block;width:100%;height:25px;min-width:0;margin:0;padding:3px 6px;border:1px solid color-mix(in srgb,var(--border) 80%,transparent);border-radius:5px;background:color-mix(in srgb,var(--asset-surface) 82%,transparent);color:var(--text);font:500 10px var(--font-body)}
-#hrSubtab-assets .asset-header-filter::placeholder{color:var(--muted);opacity:.8}
-#hrSubtab-assets .asset-header-filter:focus-visible{border-color:var(--blue);outline:2px solid color-mix(in srgb,var(--blue) 24%,transparent);outline-offset:1px}
-#hrSubtab-assets .asset-header-filter.is-active{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,var(--asset-surface));font-weight:700}
 #hrSubtab-assets .asset-sort-button{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;height:100%;min-width:0;padding:9px 8px;border:0;border-radius:0;background:transparent;color:var(--muted);font:600 12.5px var(--font-body);letter-spacing:0;text-transform:none;white-space:normal;line-height:1.2;text-align:center;cursor:pointer}
 #hrSubtab-assets .asset-sort-button:hover,#hrSubtab-assets .asset-sort-button:focus-visible{color:var(--text);background:color-mix(in srgb,var(--blue) 9%,transparent);outline:0}
 #hrSubtab-assets .asset-sort-arrows{display:inline-flex;flex-direction:column;gap:0;color:color-mix(in srgb,var(--muted) 76%,transparent);font-size:8px;line-height:.85;flex:none}
