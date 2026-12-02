@@ -160,7 +160,7 @@
     const summary=result.summary,unmatched=result.unmatched||[],skippedAssets=summary.duplicateOrConflictingAssets||0,skippedAccounts=(summary.accountConflicts||0)+(summary.accountAlreadyDifferent||0);
     const metric=(label,value,detail)=>`<div class="asset-import-metric"><strong>${Number(value)||0}</strong><span>${label}</span><small>${detail}</small></div>`;
     const names=unmatched.length?`<details class="asset-import-unmatched"><summary>Cần đối chiếu ${unmatched.length} tên nhân sự</summary><ul>${unmatched.map(item=>`<li><span>${esc(item.name)}</span><small>Dòng ${esc((item.rows||[]).join(', '))}</small></li>`).join('')}</ul></details>`:'';
-    return `<div class="asset-import-metrics">${metric('Thiết bị sẽ thêm',summary.assets,'Thiết bị mới')}${metric('Tài khoản sẽ thêm',summary.accounts,'Tài khoản mới')}${metric('Tên cần đối chiếu',(summary.unmatchedAccountHolders||0)+(summary.unmatchedDeviceHolders||0),'Liên kết nhân sự')}</div><div class="asset-import-meta"><span>Đã có: ${Number(summary.existingAssets)||0} thiết bị · ${Number(summary.existingAccounts)||0} tài khoản</span><span>Bỏ qua xung đột: ${skippedAssets} thiết bị · ${skippedAccounts} tài khoản</span></div>${(summary.unmatchedDeviceHolders||summary.unmatchedAccountHolders)?'<p class="asset-import-note">Thiết bị chưa khớp sẽ vào kho. Tài khoản chưa khớp sẽ chờ đối chiếu.</p>':''}${names}`;
+    return `<div class="asset-import-metrics">${metric('Thiết bị sẽ thêm',summary.assets,'Thiết bị mới')}${metric('SIM sẽ gắn người giữ',summary.reassignedAssets,'Đối soát mã đã có')}${metric('Tài khoản sẽ thêm',summary.accounts,'Tài khoản mới')}${metric('Tên cần đối chiếu',(summary.unmatchedAccountHolders||0)+(summary.unmatchedDeviceHolders||0),'Liên kết nhân sự')}</div><div class="asset-import-meta"><span>Đã có: ${Number(summary.existingAssets)||0} thiết bị · ${Number(summary.existingAccounts)||0} tài khoản</span><span>Bỏ qua xung đột: ${skippedAssets} thiết bị · ${skippedAccounts} tài khoản</span></div>${(summary.unmatchedDeviceHolders||summary.unmatchedAccountHolders)?'<p class="asset-import-note">Thiết bị chưa khớp sẽ vào kho. Tài khoản chưa khớp sẽ chờ đối chiếu.</p>':''}${names}`;
   }
   async function previewImport(button){
     const form=button.form,error=$('assetImportError'),preview=$('assetImportPreview'),apply=form.querySelector('[data-import-apply]');
@@ -172,7 +172,7 @@
   async function applyImport(button){
     const form=button.form,error=$('assetImportError'),preview=$('assetImportPreview'),previewButton=form.querySelector('[data-import-preview]');
     error.textContent='';button.disabled=true;previewButton.disabled=true;
-    try{const result=await sendImport(form,true);closeModal();await loadList();toast(`Đã nhập ${result.result.importedAssets} thiết bị và ${result.result.importedAccounts} tài khoản.`);}
+    try{const result=await sendImport(form,true);closeModal();await loadList();toast(`Đã nhập ${result.result.importedAssets} thiết bị, gắn người giữ cho ${result.result.reassignedAssets||0} SIM và thêm ${result.result.importedAccounts} tài khoản.`);}
     catch(err){error.textContent=err.message;button.disabled=false;previewButton.disabled=false;}
   }
   async function openPerson(id){

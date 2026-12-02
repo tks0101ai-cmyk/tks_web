@@ -181,7 +181,7 @@ function createHrAssetRoutes({ pool, notify = createNotificationForUsers, logger
       const branch = item.region === 'SG' ? 'saigon' : item.region === 'HN' ? 'hanoi' : employee?.branch;
       return { code: `SIM-${item.phone.replace(/[^A-Za-z0-9]/g, '').toUpperCase()}`.slice(0, 64), kind: 'sim',
         name: item.simOwner || 'SIM doanh nghiệp', serialNumber: item.phone, branch,
-        holderEmployeeId: employee?.id || null, holderName: item.holderName,
+        holderEmployeeId: employee?.id || null, holderBranch: employee?.branch || null, holderName: item.holderName,
         conditionNote: [item.history, item.note].filter(Boolean).join(' · ').slice(0, 1000),
         details: { simOwner: item.simOwner || '' }, row: item.row, matched: !item.holderName || !!employee };
     });
@@ -229,12 +229,20 @@ function createHrAssetRoutes({ pool, notify = createNotificationForUsers, logger
         }
       }
     }
-    const existingAssets = await db().query('SELECT code FROM hr_assets');
-    const existingCodes = new Set(existingAssets.rows.map(row => row.code.toUpperCase()));
+    const existingAssets = await db().query(`SELECT code,kind,name,serial_number,branch,condition_note,details,
+      status,holder_employee_id,version,deleted_at FROM hr_assets`);
+    const existingAssetMap = new Map(existingAssets.rows.map(row => [row.code.toUpperCase(), row]));
+    const existingCodes = new Set(existingAssetMap.keys());
     const existingAccounts = await db().query('SELECT employee_id,kind,login FROM hr_person_accounts');
     const existingAccountMap = new Map(existingAccounts.rows.map(row => [`${row.employee_id}:${row.kind}`, row.login]));
     const assets = [...byCode.values()];
     const plannedAssets = assets.filter(asset => !asset.invalid && !duplicateAssetCodes.has(asset.code.toUpperCase()) && !existingCodes.has(asset.code.toUpperCase()));
+    const plannedReassignments = assets.filter(asset => {
+      if (asset.invalid || duplicateAssetCodes.has(asset.code.toUpperCase()) || asset.kind !== 'sim' || !asset.holderEmployeeId) return false;
+      const existing = existingAssetMap.get(asset.code.toUpperCase());
+      return existing?.kind === 'sim' && existing.status === 'stock' && existing.holder_employee_id == null &&
+        existing.deleted_at == null && existing.branch === asset.branch && existing.branch === asset.holderBranch;
+    });
     const accountList = [...accountCandidates.values()];
     const plannedAccounts = accountList.filter(item => !item.conflict && !existingAccountMap.has(`${item.employeeId}:${item.kind}`));
     const sameExistingAccounts = accountList.filter(item => existingAccountMap.get(`${item.employeeId}:${item.kind}`) === item.login && !item.conflict).length;
@@ -242,7 +250,7 @@ function createHrAssetRoutes({ pool, notify = createNotificationForUsers, logger
       [item.primaryHolder, item.temporaryHolder].filter(name => name && !resolve(name)).length, 0);
     const unmatchedDeviceHolders = [...source.sims, ...source.computers].reduce((count, item) =>
       count + (item.holderName && !resolve(item.holderName) ? 1 : 0), 0);
-    const summary = { assets: plannedAssets.length, accounts: plannedAccounts.length,
+    const summary = { assets: plannedAssets.length, reassignedAssets: plannedReassignments.length, accounts: plannedAccounts.length,
       existingAssets: assets.filter(item => existingCodes.has(item.code.toUpperCase())).length,
       existingAccounts: sameExistingAccounts,
       duplicateOrConflictingAssets: duplicateAssetCodes.size + assets.filter(item => item.invalid).length,
@@ -267,7 +275,7 @@ function createHrAssetRoutes({ pool, notify = createNotificationForUsers, logger
     const unmatched = [...unmatchedNames.values()].slice(0, 100);
     if (req.query.apply !== '1') return { preview: true, summary, unmatched };
     const result = await transactional(async client => {
-      let importedAssets = 0, importedAccounts = 0;
+      let importedAssets = 0, reassignedAssets = 0, importedAccounts = 0;
       for (const asset of plannedAssets) {
         const status = asset.holderEmployeeId ? 'assigned' : 'stock';
         const { rows } = await client.query(`INSERT INTO hr_assets(code,kind,name,serial_number,branch,condition_note,details,status,holder_employee_id)
@@ -277,6 +285,16 @@ function createHrAssetRoutes({ pool, notify = createNotificationForUsers, logger
         if (!rows.length) continue;
         await log(client, req, 'created', null, rows[0], `Nhập Excel · dòng ${asset.row}`);
         importedAssets += 1;
+      }
+      for (const asset of plannedReassignments) {
+        const before = existingAssetMap.get(asset.code.toUpperCase());
+        const { rows } = await client.query(`UPDATE hr_assets SET holder_employee_id=$2,status='assigned',
+          version=version+1,updated_at=now() WHERE code=$1 AND kind='sim' AND holder_employee_id IS NULL
+          AND status='stock' AND deleted_at IS NULL AND branch=$3 AND version=$4 RETURNING *`,
+        [asset.code, asset.holderEmployeeId, asset.branch, before.version]);
+        if (!rows.length) continue;
+        await log(client, req, 'assigned', before, rows[0], `Đối soát từ Excel · dòng ${asset.row}`);
+        reassignedAssets += 1;
       }
       for (const account of plannedAccounts) {
         const encrypted = account.password ? encrypt(account.password, 'person:'+account.employeeId, account.kind) : null;
@@ -288,7 +306,7 @@ function createHrAssetRoutes({ pool, notify = createNotificationForUsers, logger
           VALUES($1,$2,'saved',$3,$4,$5)`, [account.employeeId, account.kind, req.user.id, account.login, 'Nhập từ file Excel']);
         importedAccounts += 1;
       }
-      return { importedAssets, importedAccounts };
+      return { importedAssets, reassignedAssets, importedAccounts };
     });
     return { preview: false, summary, result, unmatched };
   }));

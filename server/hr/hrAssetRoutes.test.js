@@ -12,7 +12,7 @@ const managerId = '11111111-1111-1111-1111-111111111111';
 const aliceId = '22222222-2222-2222-2222-222222222222';
 const bobId = '33333333-3333-3333-3333-333333333333';
 
-test('asset Excel import previews first, adds both account holders, encrypts secrets, and keeps existing rows', async () => {
+test('asset Excel import previews first, adds both account holders, reconciles stock SIMs, encrypts secrets, and keeps existing rows', async () => {
   const previousSecretKey = process.env.HR_ASSET_SECRET_KEY;
   process.env.HR_ASSET_SECRET_KEY = Buffer.alloc(32, 9).toString('base64');
   const db = new PGlite();
@@ -27,11 +27,11 @@ test('asset Excel import previews first, adds both account holders, encrypts sec
   app.use(createHrAssetRoutes({pool,notify:async()=>{},logger:{error(){}}}));
   const server=app.listen(0),base=`http://127.0.0.1:${server.address().port}/api/hr/assets`;
   const workbook=XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook,XLSX.utils.aoa_to_sheet([['KHU VỰC','SĐT','NGƯỜI CẦM','LỊCH SỬ CHUYỂN GIAO','CHỦ SIM','Note'],['HN','0900000000','Alice','','Công ty','']]),'SIM DOANH NGHIỆP');
+  XLSX.utils.book_append_sheet(workbook,XLSX.utils.aoa_to_sheet([['KHU VỰC','SĐT','NGƯỜI CẦM','LỊCH SỬ CHUYỂN GIAO','CHỦ SIM','Note'],['HN','0900000000','','','Công ty','']]),'SIM DOANH NGHIỆP');
   XLSX.utils.book_append_sheet(workbook,XLSX.utils.aoa_to_sheet([['','NHÓM','CHECK','NGƯỜI CẦM CHÍNH','NGƯỜI CẦM TẠM','LỊCH SỬ CHUYỂN GIAO MÁY','EMEI ĐIỆN THOẠI','ICLOUD','PASS ICLOUD','Tele','ZALO','Pass','EMAIL','Pass','FACEBOOK','PASS','CHỦ SIM','Note'],['R1','Media','ok','Alice','Bob','','35345678901234','alice@icloud.test','private-test-secret','','','','','','','','','']]),'DS TÀI KHOẢN');
   XLSX.utils.book_append_sheet(workbook,XLSX.utils.aoa_to_sheet([['NHÓM','TÊN MÁY','TÊN','LỊCH SỬ BÀN GIAO','CHECK','DÙNG BÀN PHÍM + CHUỘT','NOTE'],['Office','TKS-LAP-01','Bob','','ok','','']]),'DS MÁY TÍNH');
   const bytes=XLSX.write(workbook,{type:'buffer',bookType:'xlsx'});
-  async function upload(apply){const form=new FormData();form.append('file',new Blob([bytes]),'accounts.xlsx');return fetch(base+'/import'+(apply?'?apply=1':''),{method:'POST',body:form});}
+  async function upload(apply,payload=bytes){const form=new FormData();form.append('file',new Blob([payload]),'accounts.xlsx');return fetch(base+'/import'+(apply?'?apply=1':''),{method:'POST',body:form});}
   try{
     const preview=await upload(false),previewData=await preview.json();
     assert.equal(preview.status,200);assert.equal(previewData.summary.accounts,2);assert.equal(previewData.summary.assets,3);
@@ -42,6 +42,16 @@ test('asset Excel import previews first, adds both account holders, encrypts sec
     assert.deepEqual(accounts.map(row=>[String(row.employee_id),row.kind,row.login]),[['1','icloud','alice@icloud.test'],['2','icloud','alice@icloud.test']]);
     assert.doesNotMatch(accounts[0].encrypted_password,/private-test-secret/);
     const again=await upload(true),againData=await again.json();assert.equal(againData.result.importedAssets,0);assert.equal(againData.result.importedAccounts,0);
+    workbook.Sheets['SIM DOANH NGHIỆP'].C2.v='Alice';workbook.Sheets['SIM DOANH NGHIỆP'].C2.t='s';
+    const correctedBytes=XLSX.write(workbook,{type:'buffer',bookType:'xlsx'});
+    const correctedPreview=await upload(false,correctedBytes),correctedPreviewData=await correctedPreview.json();
+    assert.equal(correctedPreviewData.summary.assets,0);assert.equal(correctedPreviewData.summary.reassignedAssets,1);
+    const corrected=await upload(true,correctedBytes),correctedData=await corrected.json();
+    assert.equal(correctedData.result.reassignedAssets,1);
+    const sim=(await db.query("SELECT status,holder_employee_id,version FROM hr_assets WHERE code='SIM-0900000000'")).rows[0];
+    assert.deepEqual([sim.status,String(sim.holder_employee_id),sim.version],['assigned','1',2]);
+    const assignedEvents=(await db.query("SELECT count(*)::int n FROM hr_asset_events WHERE asset_code='SIM-0900000000' AND action='assigned'")).rows[0].n;
+    assert.equal(assignedEvents,1);
   }finally{server.close();await db.close();if(previousSecretKey===undefined)delete process.env.HR_ASSET_SECRET_KEY;else process.env.HR_ASSET_SECRET_KEY=previousSecretKey;}
 });
 
