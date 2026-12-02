@@ -141,6 +141,8 @@
 #hrSubtab-assets .asset-trash-toggle{min-height:34px;padding:5px 4px;font-size:11px}
 #hrSubtab-assets .asset-filter-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;white-space:nowrap}
 #hrSubtab-assets .asset-filter-actions .asset-btn{min-height:34px;height:34px;padding:6px 9px;border-radius:8px;font-size:10.5px}
+#hrSubtab-assets .asset-filter-actions .tks-columns-button{gap:5px;padding:6px 8px;font:600 10.5px var(--font-body)}
+#hrSubtab-assets .asset-filter-actions .tks-columns-button svg{width:13px;height:13px}
 #hrSubtab-assets .asset-search input:focus,#hrSubtab-assets .asset-filters select:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--accent-blue-18);outline:0}
 #hrSubtab-assets .asset-trash-toggle{padding:8px 10px;border:1px solid transparent;border-radius:9px;transition:background-color .15s ease,border-color .15s ease}
 #hrSubtab-assets .asset-trash-toggle:hover{background:var(--asset-surface);border-color:var(--border)}
@@ -214,7 +216,7 @@
 #hrSubtab-assets .asset-search>.tks-search-wrap{box-sizing:border-box;width:0;max-width:100%;min-width:0;flex:1 1 0}
 #hrSubtab-assets .asset-search>.tks-search-wrap>input{box-sizing:border-box;width:100%;max-width:100%;min-width:0}
 #hrSubtab-assets .asset-filters>select{box-sizing:border-box;width:100%;max-width:100%;min-width:0;justify-self:stretch}
-@media(max-width:1350px){#hrSubtab-assets .asset-filters{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:9px}#hrSubtab-assets .asset-search{grid-column:1/-1}#hrSubtab-assets .asset-filter-actions{grid-column:span 2;min-width:0}}
+@media(max-width:1100px){#hrSubtab-assets .asset-filters{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:9px}#hrSubtab-assets .asset-search{grid-column:1/-1}#hrSubtab-assets .asset-filter-actions{grid-column:span 2;min-width:0}}
 @media(max-width:650px){#hrSubtab-assets .asset-filters{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px}#hrSubtab-assets .asset-search,#hrSubtab-assets .asset-trash-toggle,#hrSubtab-assets .asset-filter-actions{grid-column:1/-1}}
 
 /* Align the wrapped search input itself to the selects, independent of label line boxes. */
@@ -223,7 +225,7 @@
 #hrSubtab-assets .asset-search>.tks-search-wrap>input{position:absolute;inset:0;display:block;height:34px;min-height:34px;line-height:normal}
 #hrSubtab-assets .asset-search>span[aria-hidden="true"]{top:50%;left:11px;z-index:2;width:13px;height:13px;border:1.6px solid var(--muted);border-radius:50%;font-size:0;line-height:0;transform:translateY(-58%)}
 #hrSubtab-assets .asset-search>span[aria-hidden="true"]:after{content:"";position:absolute;right:-4px;bottom:-2px;width:5px;height:1.6px;border-radius:2px;background:var(--muted);transform:rotate(45deg);transform-origin:center}
-@media(max-width:1350px){#hrSubtab-assets .asset-filters{grid-template-columns:repeat(3,minmax(0,1fr))}#hrSubtab-assets .asset-search{grid-column:1/-1}#hrSubtab-assets .asset-trash-toggle{justify-content:flex-start}#hrSubtab-assets .asset-filter-actions{grid-column:span 2;justify-content:flex-end}}
+@media(max-width:1100px){#hrSubtab-assets .asset-filters{grid-template-columns:repeat(3,minmax(0,1fr))}#hrSubtab-assets .asset-search{grid-column:1/-1}#hrSubtab-assets .asset-trash-toggle{justify-content:flex-start}#hrSubtab-assets .asset-filter-actions{grid-column:span 2;justify-content:flex-end}}
 @media(max-width:650px){#hrSubtab-assets .asset-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:11px}#hrSubtab-assets .asset-search{grid-column:1/-1}#hrSubtab-assets .asset-trash-toggle{grid-column:1/-1}#hrSubtab-assets .asset-filter-actions{grid-column:1/-1;justify-content:flex-start}#hrSubtab-assets .asset-list{max-height:none}#hrSubtab-assets .asset-modal-body{padding:16px}#hrSubtab-assets .asset-secret-row{grid-template-columns:minmax(75px,.8fr) minmax(90px,1fr) auto;gap:6px}#hrSubtab-assets .asset-secret-row .asset-btn:last-child{grid-column:3}}
 @media(prefers-reduced-motion:reduce){#hrSubtab-assets *,#hrSubtab-assets *:before,#hrSubtab-assets *:after{scroll-behavior:auto!important;transition:none!important}}
 .asset-account-cell{display:grid;justify-items:start;gap:5px;min-width:0}.asset-account-login{max-width:100%;overflow-wrap:anywhere;color:var(--text);font-weight:600}

@@ -23,7 +23,7 @@
 <script src="/shared/motion.js?v=20261111-calm-1" defer></script>
   <link rel="stylesheet" href="/shared/search-clear.css?v=20261009-1">
   <link rel="stylesheet" href="/shared/detail-panel.css?v=20261016">
-  <link rel="stylesheet" href="/humanresources/assets.css?v=20261202-10">
+  <link rel="stylesheet" href="/humanresources/assets.css?v=20261202-11">
 <style>
   .hr-wrap{ width:100%; margin:0 auto; }
   .hr-header{ margin-bottom:20px; }
@@ -1538,7 +1538,7 @@
               <select id="assetStatus" aria-label="Trạng thái nhân sự"><option value="">Mọi nhân sự</option><option value="active">Đang làm việc</option><option value="former">Không còn làm việc</option></select>
               <select id="assetHolder" aria-label="Thiết bị"><option value="">Mọi hồ sơ</option><option value="assigned">Có thiết bị</option><option value="empty">Chưa có thiết bị</option></select>
               <label class="asset-trash-toggle"><input id="assetTrash" type="checkbox"> Xem thùng rác thiết bị</label>
-              <div class="asset-filter-actions"><button type="button" class="asset-btn asset-manage" id="assetImportButton">Nhập Excel</button><button type="button" class="asset-btn" id="assetInventoryButton">Danh mục thiết bị</button><button type="button" class="asset-btn asset-btn-primary asset-manage" id="assetAddButton">+ Thêm tài sản</button></div>
+              <div class="asset-filter-actions"><button type="button" class="asset-btn asset-manage" id="assetImportButton">Nhập Excel</button><button type="button" class="asset-btn" id="assetInventoryButton">Danh mục thiết bị</button><button type="button" class="asset-btn" id="assetColumnsButton" aria-label="Chọn cột hiển thị">Cột hiển thị</button><button type="button" class="asset-btn asset-btn-primary asset-manage" id="assetAddButton">+ Thêm tài sản</button></div>
             </div>
             <div class="asset-list" id="assetList" aria-live="polite"></div>
             <div class="asset-horizontal-scroll" id="assetHorizontalScroll" role="region" aria-label="Cuộn ngang bảng tài sản" tabindex="0" hidden><div id="assetHorizontalContent"></div></div>
@@ -1950,7 +1950,7 @@
   <script src="/shared/table-align.js?v=20261017"></script>
   <script src="/shared/dateInput.js?v=20260912"></script>
   <script src="/vendor/html2pdf.bundle.min.js"></script>
-  <script src="/humanresources/assets.js?v=20261202-10" defer></script>
+  <script src="/humanresources/assets.js?v=20261202-11" defer></script>
 
   <script>
     const THEME_STORAGE_KEY = 'tks-dashboard-theme';

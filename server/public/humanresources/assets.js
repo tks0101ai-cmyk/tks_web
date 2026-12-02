@@ -68,7 +68,7 @@
       const status=asset.deletedAt?'Thùng rác':statusName[asset.status]||asset.status||'—';
       return `<tr data-code="${esc(asset.code)}" tabindex="0" aria-label="Mở hồ sơ ${esc(asset.code)}"><td><button type="button" class="asset-code-link">${esc(asset.code)}</button></td><td title="${esc(kindName[asset.kind]||'Khác')}">${esc(kindName[asset.kind]||'Khác')}</td><td title="${esc(asset.name)}">${esc(asset.name)}</td><td title="${esc(asset.serialNumber||'—')}">${esc(asset.serialNumber||'—')}</td><td title="${esc(asset.holderName||'—')}">${esc(asset.holderName||'—')}</td><td title="${esc(branchName(asset.branch))}">${esc(branchName(asset.branch))}</td><td title="${esc(status)}"><span class="asset-pill ${esc(asset.status)}">${esc(status)}</span></td><td title="${esc(asset.conditionNote||'—')}">${esc(asset.conditionNote||'—')}</td><td title="${esc(date(asset.updatedAt))}">${esc(date(asset.updatedAt))}</td><td title="${field('imei')}">${field('imei')}</td><td title="${field('simOwner')}">${field('simOwner')}</td></tr>`;
     }).join('');
-    $('assetList').innerHTML=`<div class="asset-grid-viewport"><table class="asset-grid" aria-label="Danh sách thiết bị">${head}<tbody>${rows||'<tr><td colspan="11" class="asset-grid-empty">Không có thiết bị phù hợp.</td></tr>'}</tbody></table></div>`;
+    $('assetList').innerHTML=`<div class="asset-grid-viewport"><table class="asset-grid" data-columns-button="assetColumnsButton" aria-label="Danh sách thiết bị">${head}<tbody>${rows||'<tr><td colspan="11" class="asset-grid-empty">Không có thiết bị phù hợp.</td></tr>'}</tbody></table></div>`;
     syncAssetHorizontalScroll();
     $('assetMore').hidden=!state.cursor;
   }
@@ -154,7 +154,7 @@
       const sortLevel=state.sort.findIndex(sort=>sort.index===index),active=sortLevel>=0,direction=active?state.sort[sortLevel].direction:0,aria=sortLevel===0?(direction===1?'ascending':'descending'):'none',next=direction===1?'giảm dần':direction===-1?'bỏ sắp xếp cột này':'tăng dần';
       return `<th scope="col" aria-sort="${aria}"><button type="button" class="asset-sort-button${active?' is-active':''}" data-asset-sort="${index}" aria-label="Sắp xếp ${label}${active?`, cấp ${sortLevel+1}, ${next}`:', tăng dần'}" title="${active?`Cấp ${sortLevel+1} · `:''}Sắp xếp ${label}"><span>${label}</span>${active&&state.sort.length>1?`<span class="asset-sort-priority" aria-hidden="true">${sortLevel+1}</span>`:''}<span class="asset-sort-arrows" aria-hidden="true"><span class="${direction===1?'is-current':''}">▲</span><span class="${direction===-1?'is-current':''}">▼</span></span></button></th>`;
     }).join('');
-    $('assetList').innerHTML=`<div class="asset-grid-viewport"><table class="asset-grid asset-person-grid" style="width:${tableWidth}px" aria-label="Nhân sự, thiết bị và tài khoản">${columns}<thead><tr>${headings}</tr></thead><tbody>${rows||'<tr><td colspan="13" class="asset-grid-empty">Không có nhân sự phù hợp.</td></tr>'}</tbody></table></div>`;
+    $('assetList').innerHTML=`<div class="asset-grid-viewport"><table class="asset-grid asset-person-grid" data-columns-button="assetColumnsButton" style="width:${tableWidth}px" aria-label="Nhân sự, thiết bị và tài khoản">${columns}<thead><tr>${headings}</tr></thead><tbody>${rows||'<tr><td colspan="13" class="asset-grid-empty">Không có nhân sự phù hợp.</td></tr>'}</tbody></table></div>`;
     syncAssetHorizontalScroll();
     $('assetMore').hidden=true;
   }
