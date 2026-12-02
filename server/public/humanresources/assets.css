@@ -182,6 +182,12 @@
 #hrSubtab-assets .asset-person-grid thead th:first-child{z-index:32}
 #hrSubtab-assets .asset-person-grid thead th{height:43px;padding:0 5px;vertical-align:middle}
 #hrSubtab-assets .asset-grid thead th:first-child{left:0;z-index:33}
+#hrSubtab-assets .asset-grid-inventory thead th{height:68px;padding:4px 6px!important;vertical-align:middle}
+#hrSubtab-assets .asset-inventory-heading{display:grid;grid-template-rows:auto 25px;align-content:center;gap:4px;min-width:0}
+#hrSubtab-assets .asset-inventory-heading>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hrSubtab-assets .asset-inventory-heading>input{box-sizing:border-box;width:100%;min-width:0;height:25px;padding:3px 6px;border:1px solid var(--border);border-radius:5px;background:var(--asset-surface);color:var(--text);font:500 10px var(--font-body);line-height:1}
+#hrSubtab-assets .asset-inventory-heading>input::placeholder{color:var(--muted);opacity:.82}
+#hrSubtab-assets .asset-inventory-heading>input:focus{border-color:var(--blue);outline:0;box-shadow:0 0 0 2px var(--accent-blue-18)}
 #hrSubtab-assets .asset-sort-button{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;height:100%;min-width:0;padding:9px 8px;border:0;border-radius:0;background:transparent;color:var(--muted);font:600 12.5px var(--font-body);letter-spacing:0;text-transform:none;white-space:normal;line-height:1.2;text-align:center;cursor:pointer}
 #hrSubtab-assets .asset-sort-button:hover,#hrSubtab-assets .asset-sort-button:focus-visible{color:var(--text);background:color-mix(in srgb,var(--blue) 9%,transparent);outline:0}
 #hrSubtab-assets .asset-sort-arrows{display:inline-flex;flex-direction:column;gap:0;color:color-mix(in srgb,var(--muted) 76%,transparent);font-size:8px;line-height:.85;flex:none}

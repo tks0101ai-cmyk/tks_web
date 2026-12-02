@@ -1,6 +1,6 @@
 (function(){
   'use strict';
-  const state={initialized:false,items:[],cursor:null,people:[],detail:null,selected:null,person:null,accounts:null,inventory:false,controller:null,requestId:0,user:null,sort:[]};
+  const state={initialized:false,items:[],cursor:null,people:[],detail:null,selected:null,person:null,accounts:null,inventory:false,controller:null,requestId:0,user:null,sort:[],inventoryFilters:Array(11).fill('')};
   const $=id=>document.getElementById(id);
   function syncAssetHorizontalScroll(){
     const list=$('assetList'),bar=$('assetHorizontalScroll'),content=$('assetHorizontalContent');
@@ -57,20 +57,28 @@
     return data;
   }
   function toast(message,type='success'){if(typeof window.showToast==='function')window.showToast(message,type);}
+  function inventoryValues(asset){
+    const phone=asset.kind==='phone'||asset.kind==='sim',detail=asset.details||{};
+    return [asset.code,kindName[asset.kind]||'Khác',asset.name,asset.serialNumber,asset.holderName,branchName(asset.branch),asset.deletedAt?'Thùng rác':statusName[asset.status]||asset.status,asset.conditionNote,date(asset.updatedAt),phone?detail.imei:'',phone?detail.simOwner:''].map(value=>String(value||''));
+  }
+  function renderInventoryRows(){
+    const tbody=$('assetList').querySelector('.asset-grid-inventory tbody');if(!tbody)return;
+    const filtered=state.items.filter(asset=>inventoryValues(asset).every((value,index)=>!state.inventoryFilters[index]||value.toLocaleLowerCase('vi').includes(state.inventoryFilters[index])));
+    const rows=filtered.map(asset=>{
+      const values=inventoryValues(asset),status=asset.deletedAt?'Thùng rác':statusName[asset.status]||asset.status||'—';
+      return `<tr data-code="${esc(asset.code)}" tabindex="0" aria-label="Mở hồ sơ ${esc(asset.code)}"><td><button type="button" class="asset-code-link">${esc(values[0])}</button></td><td title="${esc(values[1])}">${esc(values[1])}</td><td title="${esc(values[2])}">${esc(values[2]||'—')}</td><td title="${esc(values[3]||'—')}">${esc(values[3]||'—')}</td><td title="${esc(values[4]||'—')}">${esc(values[4]||'—')}</td><td title="${esc(values[5])}">${esc(values[5])}</td><td title="${esc(status)}"><span class="asset-pill ${esc(asset.status)}">${esc(status)}</span></td><td title="${esc(values[7]||'—')}">${esc(values[7]||'—')}</td><td title="${esc(values[8])}">${esc(values[8])}</td><td title="${esc(values[9]||'—')}">${esc(values[9]||'—')}</td><td title="${esc(values[10]||'—')}">${esc(values[10]||'—')}</td></tr>`;
+    }).join('');
+    tbody.innerHTML=rows||`<tr><td colspan="11" class="asset-grid-empty">${state.cursor&&state.inventoryFilters.some(Boolean)?'Chưa có kết quả trong thiết bị đã tải. Bấm “Xem thêm” để tiếp tục lọc.':'Không có thiết bị phù hợp.'}</td></tr>`;
+    $('assetMore').textContent=state.inventoryFilters.some(Boolean)?'Tải thêm để lọc tiếp':'Xem thêm';
+    $('assetMore').hidden=!state.cursor;
+  }
   function renderInventoryTable(){
     $('assetRegisterTitle').textContent='Danh mục thiết bị';$('assetPeopleCount').textContent=String(state.items.length)+(state.cursor?' +':'');
     const labels=['Mã máy','Nhóm','Tên thiết bị','Serial','Người đang giữ','Cơ sở','Trạng thái','Tình trạng / ghi chú','Cập nhật','IMEI điện thoại','Chủ SIM'];
-    const head='<thead><tr>'+labels.map(label=>`<th scope="col">${label}</th>`).join('')+'</tr></thead>';
-    const rows=state.items.map(asset=>{
-      const phone=asset.kind==='phone'||asset.kind==='sim';
-      const detail=asset.details||{};
-      const field=name=>phone?esc(detail[name]||'—'):'—';
-      const status=asset.deletedAt?'Thùng rác':statusName[asset.status]||asset.status||'—';
-      return `<tr data-code="${esc(asset.code)}" tabindex="0" aria-label="Mở hồ sơ ${esc(asset.code)}"><td><button type="button" class="asset-code-link">${esc(asset.code)}</button></td><td title="${esc(kindName[asset.kind]||'Khác')}">${esc(kindName[asset.kind]||'Khác')}</td><td title="${esc(asset.name)}">${esc(asset.name)}</td><td title="${esc(asset.serialNumber||'—')}">${esc(asset.serialNumber||'—')}</td><td title="${esc(asset.holderName||'—')}">${esc(asset.holderName||'—')}</td><td title="${esc(branchName(asset.branch))}">${esc(branchName(asset.branch))}</td><td title="${esc(status)}"><span class="asset-pill ${esc(asset.status)}">${esc(status)}</span></td><td title="${esc(asset.conditionNote||'—')}">${esc(asset.conditionNote||'—')}</td><td title="${esc(date(asset.updatedAt))}">${esc(date(asset.updatedAt))}</td><td title="${field('imei')}">${field('imei')}</td><td title="${field('simOwner')}">${field('simOwner')}</td></tr>`;
-    }).join('');
-    $('assetList').innerHTML=`<div class="asset-grid-viewport"><table class="asset-grid" data-columns-button="assetColumnsButton" aria-label="Danh sách thiết bị">${head}<tbody>${rows||'<tr><td colspan="11" class="asset-grid-empty">Không có thiết bị phù hợp.</td></tr>'}</tbody></table></div>`;
+    const head='<thead><tr>'+labels.map((label,index)=>`<th scope="col"><div class="asset-inventory-heading"><span>${label}</span><input type="search" value="${esc(state.inventoryFilters[index])}" data-inventory-filter="${index}" placeholder="Lọc" aria-label="Lọc ${esc(label)}"></div></th>`).join('')+'</tr></thead>';
+    $('assetList').innerHTML=`<div class="asset-grid-viewport"><table class="asset-grid asset-grid-inventory" data-columns-button="assetColumnsButton" aria-label="Danh sách thiết bị">${head}<tbody></tbody></table></div>`;
+    renderInventoryRows();
     syncAssetHorizontalScroll();
-    $('assetMore').hidden=!state.cursor;
   }
   async function loadInventory(append=false){
     if(state.controller)state.controller.abort();
@@ -337,7 +345,8 @@
     });
     $('assetAddButton').addEventListener('click',createForm);
     $('assetImportButton').addEventListener('click',importForm);
-    $('assetList').addEventListener('click',event=>{const sort=event.target.closest('[data-asset-sort]');if(sort){const index=Number(sort.dataset.assetSort),position=state.sort.findIndex(item=>item.index===index);if(position<0)state.sort.push({index,direction:1});else if(state.sort[position].direction===1)state.sort[position].direction=-1;else state.sort.splice(position,1);renderPeople();return;}const secret=event.target.closest('[data-account-secret]');if(secret){toggleAccountSecret(secret);return;}const device=event.target.closest('[data-open-code]');if(device){openCode(device.dataset.openCode);return;}const row=event.target.closest('tr[data-person],tr[data-code]');if(row){if(row.dataset.person)openPerson(row.dataset.person);else openCode(row.dataset.code);}});
+    $('assetList').addEventListener('click',event=>{if(event.target.closest('[data-inventory-filter]'))return;const sort=event.target.closest('[data-asset-sort]');if(sort){const index=Number(sort.dataset.assetSort),position=state.sort.findIndex(item=>item.index===index);if(position<0)state.sort.push({index,direction:1});else if(state.sort[position].direction===1)state.sort[position].direction=-1;else state.sort.splice(position,1);renderPeople();return;}const secret=event.target.closest('[data-account-secret]');if(secret){toggleAccountSecret(secret);return;}const device=event.target.closest('[data-open-code]');if(device){openCode(device.dataset.openCode);return;}const row=event.target.closest('tr[data-person],tr[data-code]');if(row){if(row.dataset.person)openPerson(row.dataset.person);else openCode(row.dataset.code);}});
+    $('assetList').addEventListener('input',event=>{const input=event.target.closest('[data-inventory-filter]');if(!input)return;const index=Number(input.dataset.inventoryFilter);state.inventoryFilters[index]=input.value.trim().toLocaleLowerCase('vi');renderInventoryRows();});
     $('assetHorizontalScroll').addEventListener('scroll',syncAssetHorizontalScroll,{passive:true});
     window.addEventListener('resize',syncAssetHorizontalScroll,{passive:true});
     $('assetList').addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&event.target.matches('tr[data-person],tr[data-code]')){event.preventDefault();if(event.target.dataset.person)openPerson(event.target.dataset.person);else openCode(event.target.dataset.code);}});
