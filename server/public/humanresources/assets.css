@@ -35,6 +35,7 @@
 .asset-trash-toggle input{accent-color:var(--blue)}
 .asset-list{max-height:none;overflow:visible;background:var(--asset-surface)}
 .asset-grid{width:100%;min-width:2600px;table-layout:fixed;border-collapse:separate;border-spacing:0;font:500 11px var(--font-body)}
+.asset-grid-viewport{width:max-content;min-width:100%}
 .asset-grid th{position:sticky;top:var(--tks-header-h,64px);z-index:20;text-align:left;background:var(--asset-inset);color:var(--text);padding:11px 10px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);white-space:nowrap;font-weight:700}
 .asset-grid td{padding:9px 10px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);vertical-align:middle;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
 .asset-grid th:last-child,.asset-grid td:last-child{border-right:0}.asset-grid tbody tr{cursor:pointer}.asset-grid tbody tr:hover,.asset-grid tbody tr:focus{background:var(--accent-blue-18);outline:none}
@@ -164,15 +165,15 @@
 #hrSubtab-assets .asset-person-grid tbody tr:hover td:first-child,#hrSubtab-assets .asset-person-grid tbody tr:focus td:first-child{background:color-mix(in srgb,var(--blue) 17%,var(--asset-inset))}
 #hrSubtab-assets .asset-person-grid td:nth-child(2),#hrSubtab-assets .asset-person-grid td:nth-child(3){color:var(--text)}
 #hrSubtab-assets .asset-person-grid td:nth-child(7),#hrSubtab-assets .asset-person-grid td:nth-child(8),#hrSubtab-assets .asset-person-grid td:nth-child(9),#hrSubtab-assets .asset-person-grid td:nth-child(10),#hrSubtab-assets .asset-person-grid td:nth-child(11){font-weight:600}
-#hrSubtab-assets .asset-person-grid thead th{position:sticky;top:var(--tks-header-h,64px);z-index:30;height:43px;min-height:0;padding:0;vertical-align:middle;white-space:normal;background:color-mix(in srgb,var(--asset-inset) 94%,var(--blue));box-shadow:0 2px 5px rgba(0,0,0,.2)}
+#hrSubtab-assets .asset-grid thead{position:static}
+#hrSubtab-assets .asset-grid thead th{position:sticky;top:var(--tks-header-h,64px);z-index:30;height:43px;min-height:0;padding:0;vertical-align:middle;white-space:normal;background:color-mix(in srgb,var(--asset-inset) 94%,var(--blue));box-shadow:0 2px 5px rgba(0,0,0,.2)}
 #hrSubtab-assets .asset-person-grid thead th:nth-child(-n+3){background:color-mix(in srgb,#3b82f6 18%,var(--asset-inset));border-top:2px solid #60a5fa}
 #hrSubtab-assets .asset-person-grid thead th:nth-child(n+4):nth-child(-n+6){background:color-mix(in srgb,#06b6d4 17%,var(--asset-inset));border-top:2px solid #22d3ee}
 #hrSubtab-assets .asset-person-grid thead th:nth-child(n+7):nth-child(-n+11){background:color-mix(in srgb,#8b5cf6 17%,var(--asset-inset));border-top:2px solid #a78bfa}
 #hrSubtab-assets .asset-person-grid thead th:nth-child(n+12){background:color-mix(in srgb,#10b981 16%,var(--asset-inset));border-top:2px solid #34d399}
-#hrSubtab-assets .asset-person-grid thead th:first-child{z-index:10}
-#hrSubtab-assets .asset-person-grid thead th{height:43px;padding:0 5px;vertical-align:middle}
-#hrSubtab-assets .asset-person-grid thead th{position:sticky;top:var(--tks-header-h,64px);z-index:30}
 #hrSubtab-assets .asset-person-grid thead th:first-child{z-index:32}
+#hrSubtab-assets .asset-person-grid thead th{height:43px;padding:0 5px;vertical-align:middle}
+#hrSubtab-assets .asset-grid thead th:first-child{left:0;z-index:33}
 #hrSubtab-assets .asset-sort-button{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;height:100%;min-width:0;padding:9px 8px;border:0;border-radius:0;background:transparent;color:var(--muted);font:600 12.5px var(--font-body);letter-spacing:0;text-transform:none;white-space:normal;line-height:1.2;text-align:center;cursor:pointer}
 #hrSubtab-assets .asset-sort-button:hover,#hrSubtab-assets .asset-sort-button:focus-visible{color:var(--text);background:color-mix(in srgb,var(--blue) 9%,transparent);outline:0}
 #hrSubtab-assets .asset-sort-arrows{display:inline-flex;flex-direction:column;gap:0;color:color-mix(in srgb,var(--muted) 76%,transparent);font-size:8px;line-height:.85;flex:none}
