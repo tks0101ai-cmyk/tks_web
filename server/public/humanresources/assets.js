@@ -2,6 +2,16 @@
   'use strict';
   const state={initialized:false,items:[],cursor:null,people:[],detail:null,selected:null,person:null,accounts:null,inventory:false,controller:null,requestId:0,user:null,sort:[]};
   const $=id=>document.getElementById(id);
+  function syncAssetHorizontalScroll(){
+    const list=$('assetList'),bar=$('assetHorizontalScroll'),content=$('assetHorizontalContent');
+    if(!list||!bar||!content)return;
+    const table=list.querySelector('table');
+    if(!table){bar.hidden=true;content.style.width='0px';return;}
+    const width=table.scrollWidth;
+    content.style.width=`${width}px`;
+    bar.hidden=width<=list.clientWidth+1;
+    bar.scrollLeft=list.scrollLeft;
+  }
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const statusName={stock:'Trong kho',assigned:'Đang bàn giao',repair:'Đang sửa',lost:'Thất lạc',retired:'Ngừng sử dụng'};
   const kindName={computer:'Máy tính',phone:'Điện thoại',sim:'SIM',other:'Khác'};
@@ -58,12 +68,13 @@
       return `<tr data-code="${esc(asset.code)}" tabindex="0" aria-label="Mở hồ sơ ${esc(asset.code)}"><td><button type="button" class="asset-code-link">${esc(asset.code)}</button></td><td title="${esc(kindName[asset.kind]||'Khác')}">${esc(kindName[asset.kind]||'Khác')}</td><td title="${esc(asset.name)}">${esc(asset.name)}</td><td title="${esc(asset.serialNumber||'—')}">${esc(asset.serialNumber||'—')}</td><td title="${esc(asset.holderName||'—')}">${esc(asset.holderName||'—')}</td><td title="${esc(branchName(asset.branch))}">${esc(branchName(asset.branch))}</td><td title="${esc(status)}"><span class="asset-pill ${esc(asset.status)}">${esc(status)}</span></td><td title="${esc(asset.conditionNote||'—')}">${esc(asset.conditionNote||'—')}</td><td title="${esc(date(asset.updatedAt))}">${esc(date(asset.updatedAt))}</td><td title="${field('imei')}">${field('imei')}</td><td title="${field('simOwner')}">${field('simOwner')}</td></tr>`;
     }).join('');
     $('assetList').innerHTML=`<table class="asset-grid" aria-label="Danh sách thiết bị">${head}<tbody>${rows||'<tr><td colspan="11" class="asset-grid-empty">Không có thiết bị phù hợp.</td></tr>'}</tbody></table>`;
+    syncAssetHorizontalScroll();
     $('assetMore').hidden=!state.cursor;
   }
   async function loadInventory(append=false){
     if(state.controller)state.controller.abort();
     const controller=new AbortController();state.controller=controller;const requestId=++state.requestId;
-    if(!append){state.items=[];state.cursor=null;$('assetList').innerHTML='<div class="asset-grid-loading">Đang tải danh sách thiết bị…</div>';}
+    if(!append){state.items=[];state.cursor=null;$('assetList').innerHTML='<div class="asset-grid-loading">Đang tải danh sách thiết bị…</div>';syncAssetHorizontalScroll();}
     const params=new URLSearchParams({q:$('assetSearch').value.trim(),branch:$('assetBranch').value,status:'',employeeId:'',limit:'60'});
     if($('assetTrash').checked)params.set('deleted','true');
     if(append&&state.cursor)params.set('cursor',state.cursor);
@@ -143,6 +154,7 @@
       return `<th scope="col" aria-sort="${aria}"><button type="button" class="asset-sort-button${active?' is-active':''}" data-asset-sort="${index}" aria-label="Sắp xếp ${label}${active?`, cấp ${sortLevel+1}, ${next}`:', tăng dần'}" title="${active?`Cấp ${sortLevel+1} · `:''}Sắp xếp ${label}"><span>${label}</span>${active&&state.sort.length>1?`<span class="asset-sort-priority" aria-hidden="true">${sortLevel+1}</span>`:''}<span class="asset-sort-arrows" aria-hidden="true"><span class="${direction===1?'is-current':''}">▲</span><span class="${direction===-1?'is-current':''}">▼</span></span></button></th>`;
     }).join('');
     $('assetList').innerHTML=`<table class="asset-grid asset-person-grid" style="width:${tableWidth}px" aria-label="Nhân sự, thiết bị và tài khoản">${columns}<thead><tr>${headings}</tr></thead><tbody>${rows||'<tr><td colspan="13" class="asset-grid-empty">Không có nhân sự phù hợp.</td></tr>'}</tbody></table>`;
+    syncAssetHorizontalScroll();
     $('assetMore').hidden=true;
   }
   async function loadList(){await loadPeople();if(state.inventory)await loadInventory();}
@@ -325,6 +337,9 @@
     $('assetAddButton').addEventListener('click',createForm);
     $('assetImportButton').addEventListener('click',importForm);
     $('assetList').addEventListener('click',event=>{const sort=event.target.closest('[data-asset-sort]');if(sort){const index=Number(sort.dataset.assetSort),position=state.sort.findIndex(item=>item.index===index);if(event.shiftKey){if(position<0)state.sort.push({index,direction:1});else if(state.sort[position].direction===1)state.sort[position].direction=-1;else state.sort.splice(position,1);}else if(position<0)state.sort=[{index,direction:1}];else if(state.sort[position].direction===1)state.sort=[{index,direction:-1}];else state.sort=[];renderPeople();return;}const secret=event.target.closest('[data-account-secret]');if(secret){toggleAccountSecret(secret);return;}const device=event.target.closest('[data-open-code]');if(device){openCode(device.dataset.openCode);return;}const row=event.target.closest('tr[data-person],tr[data-code]');if(row){if(row.dataset.person)openPerson(row.dataset.person);else openCode(row.dataset.code);}});
+    $('assetList').addEventListener('scroll',()=>{const bar=$('assetHorizontalScroll');if(bar&&bar.scrollLeft!==$('assetList').scrollLeft)bar.scrollLeft=$('assetList').scrollLeft;},{passive:true});
+    $('assetHorizontalScroll').addEventListener('scroll',()=>{const list=$('assetList');if(list.scrollLeft!==$('assetHorizontalScroll').scrollLeft)list.scrollLeft=$('assetHorizontalScroll').scrollLeft;},{passive:true});
+    window.addEventListener('resize',syncAssetHorizontalScroll,{passive:true});
     $('assetList').addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&event.target.matches('tr[data-person],tr[data-code]')){event.preventDefault();if(event.target.dataset.person)openPerson(event.target.dataset.person);else openCode(event.target.dataset.code);}});
     $('assetModal').addEventListener('click',event=>{
       if(event.target===$('assetModal')||event.target.closest('.asset-modal-close')){closeModal();return;}

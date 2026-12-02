@@ -145,11 +145,19 @@
 #hrSubtab-assets .asset-trash-toggle:hover{background:var(--asset-surface);border-color:var(--border)}
 #hrSubtab-assets .asset-trash-toggle input{width:15px;height:15px;margin:0}
 #hrSubtab-assets .asset-list{max-height:min(680px,70vh);scrollbar-color:color-mix(in srgb,var(--muted) 55%,transparent) transparent;scrollbar-width:thin}
-#hrSubtab-assets .asset-list{overflow-x:auto;overflow-y:auto}
+#hrSubtab-assets .asset-list{overflow-x:hidden;overflow-y:auto}
 #hrSubtab-assets .asset-list::-webkit-scrollbar{width:10px;height:13px}
 #hrSubtab-assets .asset-list::-webkit-scrollbar-track{background:color-mix(in srgb,var(--asset-inset) 78%,transparent);border-radius:8px}
 #hrSubtab-assets .asset-list::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 55%,var(--asset-inset));border:3px solid var(--asset-inset);border-radius:8px}
 #hrSubtab-assets .asset-list::-webkit-scrollbar-thumb:hover{background:var(--blue)}
+#hrSubtab-assets .asset-list::-webkit-scrollbar:horizontal{height:0}
+#hrSubtab-assets .asset-horizontal-scroll{height:14px;overflow-x:auto;overflow-y:hidden;background:color-mix(in srgb,var(--asset-inset) 78%,transparent);border-top:1px solid var(--border);scrollbar-color:color-mix(in srgb,var(--muted) 70%,var(--asset-inset)) var(--asset-inset);scrollbar-width:auto}
+#hrSubtab-assets .asset-horizontal-scroll[hidden]{display:none!important}
+#hrSubtab-assets .asset-horizontal-scroll>div{height:1px;min-width:100%}
+#hrSubtab-assets .asset-horizontal-scroll::-webkit-scrollbar{height:14px}
+#hrSubtab-assets .asset-horizontal-scroll::-webkit-scrollbar-track{background:color-mix(in srgb,var(--asset-inset) 85%,transparent);border-radius:8px}
+#hrSubtab-assets .asset-horizontal-scroll::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 68%,var(--asset-inset));border:3px solid var(--asset-inset);border-radius:8px}
+#hrSubtab-assets .asset-horizontal-scroll::-webkit-scrollbar-thumb:hover{background:var(--blue)}
 #hrSubtab-assets .asset-grid{font-size:11px}
 #hrSubtab-assets .asset-grid th{height:43px;padding:10px 11px;background:color-mix(in srgb,var(--asset-inset) 92%,var(--blue));font-size:10px;letter-spacing:.015em;box-shadow:0 1px 0 rgba(255,255,255,.025) inset}
 #hrSubtab-assets .asset-grid td{height:48px;padding:8px 10px;border-right-color:color-mix(in srgb,var(--border) 78%,transparent);transition:background-color .12s ease}
