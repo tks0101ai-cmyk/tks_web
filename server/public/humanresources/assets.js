@@ -331,7 +331,7 @@
       $('assetInventoryButton').textContent=state.inventory?'← Danh sách nhân sự':'Danh mục thiết bị';
       for(const id of ['assetStatus','assetHolder','assetTrash'])$(id).hidden=state.inventory?id!=='assetTrash':id==='assetTrash';
       $('assetSearch').value='';
-      $('assetSearch').placeholder=state.inventory?'Tìm mã máy, tên thiết bị hoặc serial':'Tìm nhân sự, mã máy hoặc tài khoản';
+      $('assetSearch').placeholder=state.inventory?'Tìm mã máy, tên thiết bị hoặc serial':'Tìm nhân sự, mã máy, tài khoản';
       window.TKSSearchClear?.sync($('assetSearch'));
       if(state.inventory)loadInventory();else renderPeople();
     });
