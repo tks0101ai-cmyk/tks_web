@@ -151,6 +151,9 @@
 /* Shared table-controls wraps tables in .tks-table-scroll (overflow:auto). That
    wrapper steals the sticky containing scrollport from this page-scrolling grid. */
 #hrSubtab-assets .asset-grid-viewport>.tks-table-scroll{max-width:none;overflow:visible!important}
+/* The column picker is part of the filter toolbar. Never reserve a second
+   toolbar row above the table if shared table-controls falls back to creating one. */
+#hrSubtab-assets .asset-grid-viewport>.tks-table-tools{display:none!important}
 #hrSubtab-assets .asset-horizontal-scroll{position:sticky;bottom:0;z-index:18;height:15px;overflow-x:auto;overflow-y:hidden;background:color-mix(in srgb,var(--asset-inset) 92%,transparent);border-top:1px solid var(--border);scrollbar-color:color-mix(in srgb,var(--muted) 75%,var(--asset-inset)) var(--asset-inset);scrollbar-width:auto}
 #hrSubtab-assets .asset-horizontal-scroll[hidden]{display:none!important}
 #hrSubtab-assets .asset-horizontal-scroll>div{height:1px;min-width:100%}
