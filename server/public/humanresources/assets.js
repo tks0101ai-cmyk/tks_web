@@ -1,6 +1,6 @@
 (function(){
   'use strict';
-  const state={initialized:false,items:[],cursor:null,people:[],detail:null,selected:null,person:null,accounts:null,inventory:false,controller:null,requestId:0,user:null,sort:{index:-1,direction:0},headerFilters:{}};
+  const state={initialized:false,items:[],cursor:null,people:[],detail:null,selected:null,person:null,accounts:null,inventory:false,controller:null,requestId:0,user:null,sort:[]};
   const $=id=>document.getElementById(id);
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const statusName={stock:'Trong kho',assigned:'Đang bàn giao',repair:'Đang sửa',lost:'Thất lạc',retired:'Ngừng sử dụng'};
@@ -93,12 +93,12 @@
     if(index===11)return [...new Set(devices.map(device=>device.simOwner).filter(Boolean))].join(' · ');
     return [...new Set([...devices.map(device=>device.conditionNote),...Object.values(person.accountLogins||{}).map(account=>account.note)].map(value=>String(value||'').trim()).filter(Boolean))].join(' · ');
   }
-  function personMatches(person,{query,branch,status,devices,excludeHeader=-1}={}){
+  function personMatches(person,{query,branch,status,devices}={}){
     if(query&&! [person.name,person.department,person.id,...(person.devices||[]).flatMap(device=>[device.code,device.name]),...Object.values(person.accountLogins||{}).map(value=>value.login)].some(value=>String(value||'').toLocaleLowerCase('vi').includes(query)))return false;
     if(branch&&person.branch!==branch)return false;
     if(status&&(status==='active'?!person.canReceive:person.canReceive))return false;
     if(devices&&(devices==='assigned'?person.assetCount<=0:person.assetCount!==0))return false;
-    return Object.entries(state.headerFilters).every(([index,value])=>Number(index)===excludeHeader||personSortValue(person,Number(index)).toLocaleLowerCase('vi').includes(value.toLocaleLowerCase('vi')));
+    return true;
   }
   function renderPeople(){
     const q=$('assetSearch').value.trim().toLocaleLowerCase('vi');
@@ -119,7 +119,7 @@
     const accountCell=(person,kind)=>accountCellMarkup(person.id,kind,person.accountLogins?.[kind]?.login,person.accountLogins?.[kind]?.hasPassword);
     const baseFilters={query:q,branch,status,devices};
     const filteredPeople=state.people.filter(person=>personMatches(person,baseFilters));
-    if(state.sort.direction){const {index,direction}=state.sort;filteredPeople.sort((a,b)=>personSortValue(a,index).localeCompare(personSortValue(b,index),'vi',{numeric:true,sensitivity:'base'})*direction);}
+    if(state.sort.length)filteredPeople.sort((a,b)=>{for(const {index,direction} of state.sort){const compared=personSortValue(a,index).localeCompare(personSortValue(b,index),'vi',{numeric:true,sensitivity:'base'});if(compared)return compared*direction;}return 0;});
     $('assetRegisterTitle').textContent='Danh sách tài sản';$('assetPeopleCount').textContent=String(filteredPeople.length);
     const rows=filteredPeople.map(p=>{
         const computers=p.devices||[];
@@ -139,9 +139,8 @@
     const columns=`<colgroup>${columnWidths.map(width=>`<col style="width:${width}px">`).join('')}</colgroup>`;
     const tableWidth=columnWidths.reduce((total,width)=>total+width,0);
     const headings=labels.map((label,index)=>{
-      const active=state.sort.index===index,direction=active?state.sort.direction:0,aria=direction===1?'ascending':direction===-1?'descending':'none',next=direction===1?'giảm dần':direction===-1?'tắt sắp xếp':'tăng dần';
-      const filterValue=state.headerFilters[index]??'';
-      return `<th scope="col" aria-sort="${aria}"><div class="asset-person-heading"><button type="button" class="asset-sort-button${active?' is-active':''}" data-asset-sort="${index}" aria-label="Sắp xếp ${label}: ${next}" title="Sắp xếp ${label}"><span>${label}</span><span class="asset-sort-arrows" aria-hidden="true"><span class="${direction===1?'is-current':''}">▲</span><span class="${direction===-1?'is-current':''}">▼</span></span></button><input type="search" class="asset-header-filter${filterValue?' is-active':''}" data-asset-filter="${index}" aria-label="Lọc ${label}" placeholder="Tìm…" value="${esc(filterValue)}"></div></th>`;
+      const sortLevel=state.sort.findIndex(sort=>sort.index===index),active=sortLevel>=0,direction=active?state.sort[sortLevel].direction:0,aria=sortLevel===0?(direction===1?'ascending':'descending'):'none',next=direction===1?'giảm dần':direction===-1?'bỏ sắp xếp cột này':'tăng dần';
+      return `<th scope="col" aria-sort="${aria}"><button type="button" class="asset-sort-button${active?' is-active':''}" data-asset-sort="${index}" aria-label="Sắp xếp ${label}${active?`, cấp ${sortLevel+1}, ${next}`:', tăng dần'}" title="${active?`Cấp ${sortLevel+1} · `:''}Sắp xếp ${label}"><span>${label}</span>${active&&state.sort.length>1?`<span class="asset-sort-priority" aria-hidden="true">${sortLevel+1}</span>`:''}<span class="asset-sort-arrows" aria-hidden="true"><span class="${direction===1?'is-current':''}">▲</span><span class="${direction===-1?'is-current':''}">▼</span></span></button></th>`;
     }).join('');
     $('assetList').innerHTML=`<table class="asset-grid asset-person-grid" style="width:${tableWidth}px" aria-label="Nhân sự, thiết bị và tài khoản">${columns}<thead><tr>${headings}</tr></thead><tbody>${rows||'<tr><td colspan="13" class="asset-grid-empty">Không có nhân sự phù hợp.</td></tr>'}</tbody></table>`;
     $('assetMore').hidden=true;
@@ -325,8 +324,7 @@
     });
     $('assetAddButton').addEventListener('click',createForm);
     $('assetImportButton').addEventListener('click',importForm);
-    $('assetList').addEventListener('click',event=>{if(event.target.closest('[data-asset-filter]'))return;const sort=event.target.closest('[data-asset-sort]');if(sort){const index=Number(sort.dataset.assetSort);if(state.sort.index!==index)state.sort={index,direction:1};else if(state.sort.direction===1)state.sort={index,direction:-1};else state.sort={index:-1,direction:0};renderPeople();return;}const secret=event.target.closest('[data-account-secret]');if(secret){toggleAccountSecret(secret);return;}const device=event.target.closest('[data-open-code]');if(device){openCode(device.dataset.openCode);return;}const row=event.target.closest('tr[data-person],tr[data-code]');if(row){if(row.dataset.person)openPerson(row.dataset.person);else openCode(row.dataset.code);}});
-    $('assetList').addEventListener('input',event=>{const filter=event.target.closest('[data-asset-filter]');if(!filter)return;const index=filter.dataset.assetFilter,value=filter.value;clearTimeout(filter._renderTimer);filter._renderTimer=setTimeout(()=>{if(value.trim())state.headerFilters[index]=value.trim();else delete state.headerFilters[index];const caret=filter.selectionStart;renderPeople();const next=$('assetList').querySelector(`[data-asset-filter="${index}"]`);if(next){next.focus();next.setSelectionRange(caret,caret);}},120);});
+    $('assetList').addEventListener('click',event=>{const sort=event.target.closest('[data-asset-sort]');if(sort){const index=Number(sort.dataset.assetSort),position=state.sort.findIndex(item=>item.index===index);if(event.shiftKey){if(position<0)state.sort.push({index,direction:1});else if(state.sort[position].direction===1)state.sort[position].direction=-1;else state.sort.splice(position,1);}else if(position<0)state.sort=[{index,direction:1}];else if(state.sort[position].direction===1)state.sort=[{index,direction:-1}];else state.sort=[];renderPeople();return;}const secret=event.target.closest('[data-account-secret]');if(secret){toggleAccountSecret(secret);return;}const device=event.target.closest('[data-open-code]');if(device){openCode(device.dataset.openCode);return;}const row=event.target.closest('tr[data-person],tr[data-code]');if(row){if(row.dataset.person)openPerson(row.dataset.person);else openCode(row.dataset.code);}});
     $('assetList').addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&event.target.matches('tr[data-person],tr[data-code]')){event.preventDefault();if(event.target.dataset.person)openPerson(event.target.dataset.person);else openCode(event.target.dataset.code);}});
     $('assetModal').addEventListener('click',event=>{
       if(event.target===$('assetModal')||event.target.closest('.asset-modal-close')){closeModal();return;}
