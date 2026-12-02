@@ -101,8 +101,13 @@
     const contentWidth=(values,maxWidth,extra=0)=>Math.min(maxWidth,Math.max(32,...values.map(textWidth))+extra);
     const deviceCodes=(person,kind)=>{
       const matches=(person.devices||[]).filter(device=>device.kind===kind);
-      const detail=device=>kind==='phone'?[device.name,device.imei&&`IMEI ${device.imei}`].filter(Boolean).join(' · '):kind==='sim'?[device.name,device.serialNumber].filter(Boolean).join(' · '):device.name;
-      return matches.length?matches.map(device=>`<button type="button" class="asset-device-code" data-open-code="${esc(device.code)}" title="${esc([device.name,device.imei&&'IMEI '+device.imei,device.serialNumber].filter(Boolean).join(' · '))}" aria-label="Xem lịch sử ${esc(device.code)} · ${esc(device.name)}"><strong>${esc(device.code)}</strong>${detail(device)?`<small>${esc(detail(device))}</small>`:''}</button>`).join(''):'—';
+      const display=device=>{
+        const code=String(device.code||'').trim(),name=String(device.name||'').trim();
+        if(kind==='phone')return {primary:name||code,secondary:device.imei?`IMEI ${device.imei}`:(code&&code!==name?code:'')};
+        if(kind==='computer')return {primary:code||name,secondary:name&&name.toLocaleLowerCase('vi')!==code.toLocaleLowerCase('vi')?name:''};
+        return {primary:code||name,secondary:[name&&name!==code?name:'',device.serialNumber].filter(Boolean).join(' · ')};
+      };
+      return matches.length?matches.map(device=>{const shown=display(device);return `<button type="button" class="asset-device-code asset-device-${esc(kind)}" data-open-code="${esc(device.code)}" title="${esc([device.name,device.imei&&'IMEI '+device.imei,device.serialNumber].filter(Boolean).join(' · '))}" aria-label="Xem lịch sử ${esc(device.code)} · ${esc(device.name)}"><strong>${esc(shown.primary||'—')}</strong>${shown.secondary?`<small>${esc(shown.secondary)}</small>`:''}</button>`;}).join(''):'—';
     };
     const accountCell=(person,kind)=>accountCellMarkup(person.id,kind,person.accountLogins?.[kind]?.login,person.accountLogins?.[kind]?.hasPassword);
     const filteredPeople=state.people.filter(p=>(!q||[p.name,p.department,p.id,...(p.devices||[]).flatMap(device=>[device.code,device.name]),...Object.values(p.accountLogins||{}).map(value=>value.login)].some(value=>String(value||'').toLocaleLowerCase('vi').includes(q)))&&
@@ -127,7 +132,7 @@
     const columnWidths=[contentWidth(state.people.map(person=>person.name),240),contentWidth(state.people.map(person=>person.department),150),contentWidth(state.people.map(person=>person.jobTitle),180,34),200,200,200,190,160,190,190,190,150,220];
     const columns=`<colgroup>${columnWidths.map(width=>`<col style="width:${width}px">`).join('')}</colgroup>`;
     const tableWidth=columnWidths.reduce((total,width)=>total+width,0);
-    const headings=labels.map((label,index)=>{const active=state.sort.index===index,direction=active?state.sort.direction:0,aria=direction===1?'ascending':direction===-1?'descending':'none';return `<th scope="col" aria-sort="${aria}"><button type="button" class="asset-sort-button${active?' is-active':''}" data-asset-sort="${index}" aria-label="Sắp xếp ${label} ${direction===1?'giảm dần':'tăng dần'}"><span>${label}</span><span class="asset-sort-arrows" aria-hidden="true"><span class="${direction===1?'is-current':''}">▲</span><span class="${direction===-1?'is-current':''}">▼</span></span></button></th>`;}).join('');
+    const headings=labels.map((label,index)=>{const active=state.sort.index===index,direction=active?state.sort.direction:0,aria=direction===1?'ascending':direction===-1?'descending':'none',next=direction===1?'giảm dần':direction===-1?'tắt sắp xếp':'tăng dần';return `<th scope="col" aria-sort="${aria}"><button type="button" class="asset-sort-button${active?' is-active':''}" data-asset-sort="${index}" aria-label="Sắp xếp ${label}: ${next}"><span>${label}</span><span class="asset-sort-arrows" aria-hidden="true"><span class="${direction===1?'is-current':''}">▲</span><span class="${direction===-1?'is-current':''}">▼</span></span></button></th>`;}).join('');
     $('assetList').innerHTML=`<table class="asset-grid asset-person-grid" style="width:${tableWidth}px" aria-label="Nhân sự, thiết bị và tài khoản">${columns}<thead><tr>${headings}</tr></thead><tbody>${rows||'<tr><td colspan="13" class="asset-grid-empty">Không có nhân sự phù hợp.</td></tr>'}</tbody></table>`;
     $('assetMore').hidden=true;
   }
@@ -310,7 +315,7 @@
     });
     $('assetAddButton').addEventListener('click',createForm);
     $('assetImportButton').addEventListener('click',importForm);
-    $('assetList').addEventListener('click',event=>{const sort=event.target.closest('[data-asset-sort]');if(sort){const index=Number(sort.dataset.assetSort);state.sort=state.sort.index===index?{index,direction:state.sort.direction===1?-1:1}:{index,direction:1};renderPeople();return;}const secret=event.target.closest('[data-account-secret]');if(secret){toggleAccountSecret(secret);return;}const device=event.target.closest('[data-open-code]');if(device){openCode(device.dataset.openCode);return;}const row=event.target.closest('tr[data-person],tr[data-code]');if(row){if(row.dataset.person)openPerson(row.dataset.person);else openCode(row.dataset.code);}});
+    $('assetList').addEventListener('click',event=>{const sort=event.target.closest('[data-asset-sort]');if(sort){const index=Number(sort.dataset.assetSort);if(state.sort.index!==index)state.sort={index,direction:1};else if(state.sort.direction===1)state.sort={index,direction:-1};else state.sort={index:-1,direction:0};renderPeople();return;}const secret=event.target.closest('[data-account-secret]');if(secret){toggleAccountSecret(secret);return;}const device=event.target.closest('[data-open-code]');if(device){openCode(device.dataset.openCode);return;}const row=event.target.closest('tr[data-person],tr[data-code]');if(row){if(row.dataset.person)openPerson(row.dataset.person);else openCode(row.dataset.code);}});
     $('assetList').addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&event.target.matches('tr[data-person],tr[data-code]')){event.preventDefault();if(event.target.dataset.person)openPerson(event.target.dataset.person);else openCode(event.target.dataset.code);}});
     $('assetModal').addEventListener('click',event=>{
       if(event.target===$('assetModal')||event.target.closest('.asset-modal-close')){closeModal();return;}
