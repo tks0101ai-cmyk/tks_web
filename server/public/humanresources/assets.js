@@ -1,6 +1,6 @@
 (function(){
   'use strict';
-  const state={initialized:false,items:[],cursor:null,people:[],detail:null,selected:null,person:null,accounts:null,inventory:false,controller:null,requestId:0,user:null,sort:{index:-1,direction:0}};
+  const state={initialized:false,items:[],cursor:null,people:[],detail:null,selected:null,person:null,accounts:null,inventory:false,controller:null,requestId:0,user:null,sort:{index:-1,direction:0},headerFilters:{}};
   const $=id=>document.getElementById(id);
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const statusName={stock:'Trong kho',assigned:'Đang bàn giao',repair:'Đang sửa',lost:'Thất lạc',retired:'Ngừng sử dụng'};
@@ -93,6 +93,13 @@
     if(index===11)return [...new Set(devices.map(device=>device.simOwner).filter(Boolean))].join(' · ');
     return [...new Set([...devices.map(device=>device.conditionNote),...Object.values(person.accountLogins||{}).map(account=>account.note)].map(value=>String(value||'').trim()).filter(Boolean))].join(' · ');
   }
+  function personMatches(person,{query,branch,status,devices,excludeHeader=-1}={}){
+    if(query&&! [person.name,person.department,person.id,...(person.devices||[]).flatMap(device=>[device.code,device.name]),...Object.values(person.accountLogins||{}).map(value=>value.login)].some(value=>String(value||'').toLocaleLowerCase('vi').includes(query)))return false;
+    if(branch&&person.branch!==branch)return false;
+    if(status&&(status==='active'?!person.canReceive:person.canReceive))return false;
+    if(devices&&(devices==='assigned'?person.assetCount<=0:person.assetCount!==0))return false;
+    return Object.entries(state.headerFilters).every(([index,value])=>Number(index)===excludeHeader||personSortValue(person,Number(index))===value);
+  }
   function renderPeople(){
     const q=$('assetSearch').value.trim().toLocaleLowerCase('vi');
     const branch=$('assetBranch').value,status=$('assetStatus').value,devices=$('assetHolder').value;
@@ -110,9 +117,8 @@
       return matches.length?matches.map(device=>{const shown=display(device);return `<button type="button" class="asset-device-code asset-device-${esc(kind)}" data-open-code="${esc(device.code)}" title="${esc([device.name,device.imei&&'IMEI '+device.imei,device.serialNumber].filter(Boolean).join(' · '))}" aria-label="Xem lịch sử ${esc(device.code)} · ${esc(device.name)}"><strong>${esc(shown.primary||'—')}</strong>${shown.secondary?`<small>${esc(shown.secondary)}</small>`:''}</button>`;}).join(''):'—';
     };
     const accountCell=(person,kind)=>accountCellMarkup(person.id,kind,person.accountLogins?.[kind]?.login,person.accountLogins?.[kind]?.hasPassword);
-    const filteredPeople=state.people.filter(p=>(!q||[p.name,p.department,p.id,...(p.devices||[]).flatMap(device=>[device.code,device.name]),...Object.values(p.accountLogins||{}).map(value=>value.login)].some(value=>String(value||'').toLocaleLowerCase('vi').includes(q)))&&
-      (!branch||p.branch===branch)&&(!status||(status==='active'?p.canReceive:!p.canReceive))&&
-      (!devices||(devices==='assigned'?p.assetCount>0:p.assetCount===0)));
+    const baseFilters={query:q,branch,status,devices};
+    const filteredPeople=state.people.filter(person=>personMatches(person,baseFilters));
     if(state.sort.direction){const {index,direction}=state.sort;filteredPeople.sort((a,b)=>personSortValue(a,index).localeCompare(personSortValue(b,index),'vi',{numeric:true,sensitivity:'base'})*direction);}
     $('assetRegisterTitle').textContent='Danh sách tài sản';$('assetPeopleCount').textContent=String(filteredPeople.length);
     const rows=filteredPeople.map(p=>{
@@ -132,7 +138,15 @@
     const columnWidths=[contentWidth(state.people.map(person=>person.name),240),contentWidth(state.people.map(person=>person.department),150),contentWidth(state.people.map(person=>person.jobTitle),180,34),200,200,200,190,160,190,190,190,150,220];
     const columns=`<colgroup>${columnWidths.map(width=>`<col style="width:${width}px">`).join('')}</colgroup>`;
     const tableWidth=columnWidths.reduce((total,width)=>total+width,0);
-    const headings=labels.map((label,index)=>{const active=state.sort.index===index,direction=active?state.sort.direction:0,aria=direction===1?'ascending':direction===-1?'descending':'none',next=direction===1?'giảm dần':direction===-1?'tắt sắp xếp':'tăng dần';return `<th scope="col" aria-sort="${aria}"><button type="button" class="asset-sort-button${active?' is-active':''}" data-asset-sort="${index}" aria-label="Sắp xếp ${label}: ${next}"><span>${label}</span><span class="asset-sort-arrows" aria-hidden="true"><span class="${direction===1?'is-current':''}">▲</span><span class="${direction===-1?'is-current':''}">▼</span></span></button></th>`;}).join('');
+    const headings=labels.map((label,index)=>{
+      const active=state.sort.index===index,direction=active?state.sort.direction:0,aria=direction===1?'ascending':direction===-1?'descending':'none',next=direction===1?'giảm dần':direction===-1?'tắt sắp xếp':'tăng dần';
+      const filterValue=state.headerFilters[index]??'',hasFilter=Object.prototype.hasOwnProperty.call(state.headerFilters,index);
+      const available=state.people.filter(person=>personMatches(person,{...baseFilters,excludeHeader:index}));
+      const values=[...new Set(available.map(person=>personSortValue(person,index)))].sort((a,b)=>a.localeCompare(b,'vi',{numeric:true,sensitivity:'base'}));
+      if(hasFilter&&!values.includes(filterValue))values.unshift(filterValue);
+      const filterOptions=[`<option value="" ${!hasFilter?'selected':''}>Tất cả</option>`,...values.map(value=>`<option value="${esc(value===''?'__empty__':'v:'+value)}" ${hasFilter&&filterValue===value?'selected':''}>${esc(value||'— Trống —')}</option>`)].join('');
+      return `<th scope="col" aria-sort="${aria}"><div class="asset-person-heading"><button type="button" class="asset-sort-button${active?' is-active':''}" data-asset-sort="${index}" aria-label="Sắp xếp ${label}: ${next}"><span>${label}</span><span class="asset-sort-arrows" aria-hidden="true"><span class="${direction===1?'is-current':''}">▲</span><span class="${direction===-1?'is-current':''}">▼</span></span></button><select class="asset-header-filter${hasFilter?' is-active':''}" data-asset-filter="${index}" aria-label="Lọc ${label}" title="Lọc ${label}">${filterOptions}</select></div></th>`;
+    }).join('');
     $('assetList').innerHTML=`<table class="asset-grid asset-person-grid" style="width:${tableWidth}px" aria-label="Nhân sự, thiết bị và tài khoản">${columns}<thead><tr>${headings}</tr></thead><tbody>${rows||'<tr><td colspan="13" class="asset-grid-empty">Không có nhân sự phù hợp.</td></tr>'}</tbody></table>`;
     $('assetMore').hidden=true;
   }
@@ -315,7 +329,8 @@
     });
     $('assetAddButton').addEventListener('click',createForm);
     $('assetImportButton').addEventListener('click',importForm);
-    $('assetList').addEventListener('click',event=>{const sort=event.target.closest('[data-asset-sort]');if(sort){const index=Number(sort.dataset.assetSort);if(state.sort.index!==index)state.sort={index,direction:1};else if(state.sort.direction===1)state.sort={index,direction:-1};else state.sort={index:-1,direction:0};renderPeople();return;}const secret=event.target.closest('[data-account-secret]');if(secret){toggleAccountSecret(secret);return;}const device=event.target.closest('[data-open-code]');if(device){openCode(device.dataset.openCode);return;}const row=event.target.closest('tr[data-person],tr[data-code]');if(row){if(row.dataset.person)openPerson(row.dataset.person);else openCode(row.dataset.code);}});
+    $('assetList').addEventListener('click',event=>{if(event.target.closest('[data-asset-filter]'))return;const sort=event.target.closest('[data-asset-sort]');if(sort){const index=Number(sort.dataset.assetSort);if(state.sort.index!==index)state.sort={index,direction:1};else if(state.sort.direction===1)state.sort={index,direction:-1};else state.sort={index:-1,direction:0};renderPeople();return;}const secret=event.target.closest('[data-account-secret]');if(secret){toggleAccountSecret(secret);return;}const device=event.target.closest('[data-open-code]');if(device){openCode(device.dataset.openCode);return;}const row=event.target.closest('tr[data-person],tr[data-code]');if(row){if(row.dataset.person)openPerson(row.dataset.person);else openCode(row.dataset.code);}});
+    $('assetList').addEventListener('change',event=>{const filter=event.target.closest('[data-asset-filter]');if(!filter)return;const index=filter.dataset.assetFilter,value=filter.value;if(value==='')delete state.headerFilters[index];else state.headerFilters[index]=value==='__empty__'?'':value.slice(2);renderPeople();$('assetList').querySelector(`[data-asset-filter="${index}"]`)?.focus();});
     $('assetList').addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&event.target.matches('tr[data-person],tr[data-code]')){event.preventDefault();if(event.target.dataset.person)openPerson(event.target.dataset.person);else openCode(event.target.dataset.code);}});
     $('assetModal').addEventListener('click',event=>{
       if(event.target===$('assetModal')||event.target.closest('.asset-modal-close')){closeModal();return;}
