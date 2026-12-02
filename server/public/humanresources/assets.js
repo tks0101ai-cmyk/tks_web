@@ -10,7 +10,7 @@
     const width=table.scrollWidth;
     content.style.width=`${width}px`;
     bar.hidden=width<=list.clientWidth+1;
-    bar.scrollLeft=list.scrollLeft;
+    table.style.transform=`translate3d(${-bar.scrollLeft}px,0,0)`;
   }
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const statusName={stock:'Trong kho',assigned:'Đang bàn giao',repair:'Đang sửa',lost:'Thất lạc',retired:'Ngừng sử dụng'};
@@ -337,8 +337,7 @@
     $('assetAddButton').addEventListener('click',createForm);
     $('assetImportButton').addEventListener('click',importForm);
     $('assetList').addEventListener('click',event=>{const sort=event.target.closest('[data-asset-sort]');if(sort){const index=Number(sort.dataset.assetSort),position=state.sort.findIndex(item=>item.index===index);if(position<0)state.sort.push({index,direction:1});else if(state.sort[position].direction===1)state.sort[position].direction=-1;else state.sort.splice(position,1);renderPeople();return;}const secret=event.target.closest('[data-account-secret]');if(secret){toggleAccountSecret(secret);return;}const device=event.target.closest('[data-open-code]');if(device){openCode(device.dataset.openCode);return;}const row=event.target.closest('tr[data-person],tr[data-code]');if(row){if(row.dataset.person)openPerson(row.dataset.person);else openCode(row.dataset.code);}});
-    $('assetList').addEventListener('scroll',()=>{const bar=$('assetHorizontalScroll');if(bar&&bar.scrollLeft!==$('assetList').scrollLeft)bar.scrollLeft=$('assetList').scrollLeft;},{passive:true});
-    $('assetHorizontalScroll').addEventListener('scroll',()=>{const list=$('assetList');if(list.scrollLeft!==$('assetHorizontalScroll').scrollLeft)list.scrollLeft=$('assetHorizontalScroll').scrollLeft;},{passive:true});
+    $('assetHorizontalScroll').addEventListener('scroll',syncAssetHorizontalScroll,{passive:true});
     window.addEventListener('resize',syncAssetHorizontalScroll,{passive:true});
     $('assetList').addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&event.target.matches('tr[data-person],tr[data-code]')){event.preventDefault();if(event.target.dataset.person)openPerson(event.target.dataset.person);else openCode(event.target.dataset.code);}});
     $('assetModal').addEventListener('click',event=>{
