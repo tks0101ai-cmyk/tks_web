@@ -770,4 +770,8 @@ Bảng chính lấy nhân sự làm cột đầu tiên, tiếp theo là từng c
 
 Nhập danh sách Excel theo chế độ xem trước rồi mới xác nhận. Dữ liệu hiện có không bị ghi đè; tài khoản từ dòng có cả người cầm chính và người cầm tạm được gắn cho cả hai hồ sơ. Tên nhân sự không khớp chính xác, mã thiết bị trùng và tài khoản có giá trị xung đột cần được rà soát riêng, không tự ghép gần đúng.
 
-Cập nhật gần nhất: 01/12/2026.
+## 05/12/2026 — Chuẩn bị bàn giao VAT sang ViVu (chưa triển khai)
+
+`VAT_SHEETS_SYNC_ENABLED` mặc định true ở TKS; false dừng riêng poller VAT và force refresh, giữ bản lưu cũ có tuổi/stale. `VAT_REQUEST_READ_ONLY=true` chặn API/service/import ORDER VAT bằng `VAT_MOVED`; `VIVU_VAT_URL` là origin HTTPS cho link 3 màn. `/api/vat-handoff` trả trạng thái cho người đã đăng nhập; không redirect POST. Không đổi schema hoặc dừng job khác. Phải áp cờ trên mọi runtime, drain I/O/ghi trước khi bật ViVu; chưa thực hiện bước này. Giữ dữ liệu để rollback, không tự bật ghi TKS sau khi ViVu nhận yêu cầu mới. Báo cáo/diễn tập ở repo ViVu `docs/superpowers/plans/2026-12-05-vat-handoff-verification.md`.
+
+Cập nhật gần nhất: 05/12/2026.

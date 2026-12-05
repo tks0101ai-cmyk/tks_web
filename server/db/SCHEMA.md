@@ -1110,7 +1110,7 @@ Cập nhật gần nhất: 25/11/2026.
 Cập nhật gần nhất: 26/11/2026.
 
 
-## Migration 0146 — Shared VAT sheet snapshot (26/11/2026, chưa áp DB)
+## Migration 0146 — Shared VAT sheet snapshot (26/11/2026, đã áp DB TOKOSI)
 
 vat_sheet_snapshot chứa đúng một dòng (id INTEGER PK CHECK id=1):
 
@@ -1129,4 +1129,6 @@ Cập nhật gần nhất: 26/11/2026.
 
 `0150_hr_assets.sql` tạo `hr_assets` (mã máy là khóa chính, người đang giữ, trạng thái, thùng rác), `hr_asset_events` (lịch sử bàn giao), `hr_person_accounts` (khóa `(employee_id, kind)` đảm bảo mỗi người chỉ một tài khoản mỗi loại; mật khẩu mã hóa) và `hr_person_account_events` (lịch sử sửa/xem tài khoản). Trigger khóa sửa/xóa lịch sử và đổi mã máy; kiểm trạng thái phải khớp người giữ. `ensureHrAssetsSchema.js` áp dụng riêng migration này trong một transaction khi server khởi động, có advisory lock để tránh nhiều instance chạy cùng lúc; không chạy các migration khác đang chờ.
 
-Cập nhật gần nhất: 30/11/2026.
+26/11/2026 — Đã áp riêng `0146_vat_sheet_snapshot.sql` lên DB TOKOSI (`hvraxtmkunyymqvgtura`) lúc 13:22:56 VN qua Supabase migration `vat_sheet_snapshot_0146`, đồng thời ghi `public.schema_migrations`; số mục lịch sử ứng dụng 154 → 155. Kiểm chứng singleton 1 dòng, RLS bật, anon/authenticated/reporting_readonly không có quyền SELECT/INSERT/UPDATE/DELETE. Worker hiện có công bố bản đầu lúc 13:23:10 VN, failures=0, lease đã nhả, lịch kế tiếp sau 5 phút; ba bộ đọc master/lookup/stock dùng cùng loaded_at và stale=false. Không chạy migration khác.
+
+Cập nhật gần nhất: 05/12/2026.

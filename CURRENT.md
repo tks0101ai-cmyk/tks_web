@@ -59,6 +59,8 @@ Lịch sử cũ (đến 10/11/2026): [docs/archive/CURRENT-den-2026-11-10.md](do
 - [ ] 13/11 — Thu mua: Mã dòng tái sử dụng đã triển khai cục bộ trên `main` và cập nhật docs; `npm test`/review có ghi nhận trong kế hoạch — kiểm backfill và toàn bộ split family trên staging/copy, sau đó người vận hành áp migration 0125 trước deploy; migration chưa áp staging/production, chưa deploy
 - [ ] 13/11 — Phiên đăng nhập trượt 7 ngày (nhánh `claude/extend-session-timeout-63d7e1`, không migration) — merge + deploy, xóa biến `JWT_EXPIRES_IN` trên Render (web + worker) nếu có
 
+- [ ] 04/12 — Chuyển đồng bộ Sheets VAT và ORDER VAT sang ViVu (chỉ kế hoạch, không webhook): xem `D:\vivu_web\docs\superpowers\plans\2026-12-04-vat-tks-to-vivu-handoff.md` — session sau triển khai/diễn tập, cutover dừng riêng job VAT và khóa ghi ORDER VAT TKS; chưa đổi production.
+
 ## Chỉ người vận hành làm được
 
 - Deploy Render; nhập biến môi trường/token (AI không được nhập token).
@@ -85,10 +87,15 @@ Cập nhật: 16/11/2026
 Cập nhật gần nhất: 21/11/2026.
 > 22/11/2026 — **Thu mua: xóa cont kéo theo xóa mềm mã đang gán** — đã sửa service/UI và cập nhật tài liệu; chưa chạy kiểm thử, chưa push/deploy. Cần kiểm khi có yêu cầu xác minh hoặc trước phát hành.
 
-- [ ] 26/11 — Tồn VAT: mã đã kiểm tra trên main `9247fdab`, snapshot chung qua worker hiện có; 531/531 tích hợp + 27/27 hồi quy đạt, local đã được người dùng xác nhận; [bàn giao](docs/superpowers/plans/2026-11-25-vat-stock.md) — chờ áp riêng migration `0146`, triển khai worker và xác minh snapshot trước web.
+- [ ] 26/11 — Tồn VAT: PR #91 đã merge; migration `0146` đã áp DB TOKOSI lúc 13:22, worker công bố snapshot lúc 13:23 VN, ba bộ đọc dùng cùng bản mới; [bàn giao](docs/superpowers/plans/2026-11-25-vat-stock.md) — xác nhận hiển thị hai cột VAT trên web production.
 
 - [ ] 26/11 — Thu mua: thêm cột “Mã đơn” dạng text tự do cạnh “TỔNG TỆ” (migration `0148`) — áp migration và deploy web rồi xác nhận sửa, import, xuất snapshot.
 
 - [ ] 01/12 — Quản lý tài sản: nhập workbook `TÀI KHOẢN HÀ NỘI.xlsx` qua xem trước; đẩy API/UI lên main, đối chiếu mục trùng/không khớp, rồi nhập các dòng an toàn và xác minh trên web.
 
 Cập nhật gần nhất: 01/12/2026.
+Cập nhật gần nhất: 26/11/2026.
+
+Cập nhật tài liệu gần nhất: 04/12/2026.
+
+- [ ] 05/12 — VAT: mã cờ dừng riêng Sheets, read-only ORDER/API/import, archive và link ViVu đã chuẩn bị + test cục bộ; chưa push/cutover; tích hợp origin/main (local đang chậm 65 commit), xem báo cáo ViVu `docs/superpowers/plans/2026-12-05-vat-handoff-verification.md`.

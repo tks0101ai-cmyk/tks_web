@@ -4,6 +4,7 @@
 // Moi route can accounting.vatRequest; luat sua theo truong / khoa / version nam trong service.
 
 const express = require('express');
+const CONFIG = require('../config');
 const { requireAuth, requireFeature } = require('../auth/authMiddleware');
 const { resolveBranch } = require('../branch/branchMiddleware');
 const { STATUSES, createVatRequestService } = require('./service');
@@ -40,6 +41,12 @@ function createVatRequestRouter({ service = createVatRequestService(), customerS
     next();
   });
   router.use(requireAuth, requireFeature('accounting.vatRequest'));
+  router.use((req, res, next) => {
+    if (CONFIG.VAT_REQUEST_READ_ONLY && !['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !(req.method === 'POST' && req.path === '/lookup'))
+      return res.status(409).json({ code: 'VAT_MOVED', error: 'ORDER VAT đã chuyển sang ViVu. TKS chỉ còn tra cứu lịch sử.', url: CONFIG.VIVU_VAT_URL });
+    next();
+  });
+
 
   function handle(fn) {
     return async (req, res) => {

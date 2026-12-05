@@ -55,6 +55,7 @@ function validateRecords(records, previous) {
 }
 
 async function refreshVatSnapshot({ pool = getPool(), readValues = readSheetValuesById, pause = wait, now = Date.now } = {}) {
+  if (!CONFIG.VAT_SHEETS_SYNC_ENABLED) return { status: 'disabled' };
   const token = randomUUID();
   const claim = await pool.query(`UPDATE vat_sheet_snapshot
     SET lease_token = $1, lease_until = now() + interval '5 minutes', last_attempt_at = now()
@@ -81,6 +82,7 @@ async function refreshVatSnapshot({ pool = getPool(), readValues = readSheetValu
 
     }
     validateRecords(records, claim.rows[0].records);
+    if (!CONFIG.VAT_SHEETS_SYNC_ENABLED) return { status: 'disabled' };
     const result = await pool.query(`UPDATE vat_sheet_snapshot SET records = $2::jsonb, loaded_at = now(),
       next_attempt_at = now() + interval '5 minutes', lease_token = NULL, lease_until = NULL,
       failures = 0, last_error = NULL WHERE id = 1 AND lease_token = $1 RETURNING id`, [token, JSON.stringify(records)]);
@@ -101,7 +103,7 @@ async function refreshVatSnapshot({ pool = getPool(), readValues = readSheetValu
 function startVatSnapshotSchedule() {
   let running = false, stopped = false;
   async function tick() {
-    if (running || stopped || !CONFIG.GOOGLE_SERVICE_ACCOUNT_JSON || !CONFIG.SUPABASE_DB_URL) return;
+    if (running || stopped || !CONFIG.VAT_SHEETS_SYNC_ENABLED || !CONFIG.GOOGLE_SERVICE_ACCOUNT_JSON || !CONFIG.SUPABASE_DB_URL) return;
     running = true;
     try {
       const result = await refreshVatSnapshot();

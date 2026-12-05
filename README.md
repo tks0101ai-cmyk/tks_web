@@ -726,6 +726,10 @@ server/
 
 Thiết kế và quy trình tích hợp: [VAT stock design](docs/superpowers/specs/2026-11-25-vat-stock-design.md). Chỉ áp migration 0146 đã duyệt sau khi tích hợp nền mã mới; không chạy tràn migration đang chờ. Triển khai worker, đợi snapshot đầu thành công rồi chuyển web consumer.
 
-Cập nhật gần nhất: 01/12/2026 — Mẫu tải Excel tài sản tại cửa sổ Nhập Excel; file tài khoản Hà Nội đã chuẩn hóa theo mẫu.
-
 01/12/2026 — Nhập Excel tài sản theo quy trình xem trước/xác nhận, insert-only, không ghi đè; tài khoản gắn cho người cầm chính và người cầm tạm; mật khẩu luôn mã hóa. Cửa sổ nhập có liên kết tải mẫu ba sheet tại `server/public/humanresources/hr-assets-import-template.xlsx`.
+
+## 05/12/2026 — Chuẩn bị bàn giao VAT sang ViVu (chưa triển khai)
+
+`VAT_SHEETS_SYNC_ENABLED` mặc định true ở TKS; false dừng riêng poller VAT và force refresh, giữ bản lưu cũ có tuổi/stale. `VAT_REQUEST_READ_ONLY=true` chặn API/service/import ORDER VAT bằng `VAT_MOVED`; `VIVU_VAT_URL` là origin HTTPS cho link 3 màn. `/api/vat-handoff` trả trạng thái cho người đã đăng nhập; không redirect POST. Không đổi schema hoặc dừng job khác. Phải áp cờ trên mọi runtime, drain I/O/ghi trước khi bật ViVu; chưa thực hiện bước này. Giữ dữ liệu để rollback, không tự bật ghi TKS sau khi ViVu nhận yêu cầu mới. Báo cáo/diễn tập ở repo ViVu `docs/superpowers/plans/2026-12-05-vat-handoff-verification.md`.
+
+Cập nhật gần nhất: 05/12/2026.

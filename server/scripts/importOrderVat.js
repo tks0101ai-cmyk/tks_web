@@ -144,6 +144,7 @@ function mapOrderVatRows(records, { usersByEmail = new Map() } = {}) {
  * Tra { inserted, removed }; khong replace thi tra so dong moi (giu cach goi cu).
  */
 async function insertRows(pool, rows, { replace = null } = {}) {
+  if (require('../config').VAT_REQUEST_READ_ONLY) throw Object.assign(new Error('ORDER VAT đã chuyển sang ViVu; không nhập lại ở TKS.'), { code: 'VAT_MOVED' });
   const client = await pool.connect();
   let inserted = 0;
   let removed = 0;

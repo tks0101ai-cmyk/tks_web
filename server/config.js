@@ -133,6 +133,9 @@ const CONFIG = {
   // Bao ngay le / sinh nhat len chuong thong bao (notifications/specialDayNotifier.js).
   SPECIAL_DAYS_NOTIFY_ENABLED: process.env.SPECIAL_DAYS_NOTIFY_ENABLED !== 'false',
   // Bao chuong cho sale ~10 phut sau khi KT ngung sua yeu cau ORDER VAT (vatRequests/saleNotifier.js, migration 0080).
+  VAT_SHEETS_SYNC_ENABLED: process.env.VAT_SHEETS_SYNC_ENABLED !== 'false',
+  VAT_REQUEST_READ_ONLY: process.env.VAT_REQUEST_READ_ONLY === 'true',
+  VIVU_VAT_URL: process.env.VIVU_VAT_URL || '',
   VAT_REQUEST_NOTIFY_ENABLED: process.env.VAT_REQUEST_NOTIFY_ENABLED !== 'false',
   // Bao chuong nguoi duyet khi don nghi phep den tu Telegram (hr/hrLeaveBellNotifier.js).
   HR_LEAVE_BELL_NOTIFY_ENABLED: process.env.HR_LEAVE_BELL_NOTIFY_ENABLED !== 'false',

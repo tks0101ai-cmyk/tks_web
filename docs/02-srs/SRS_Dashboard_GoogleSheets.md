@@ -1379,4 +1379,8 @@ Cập nhật gần nhất: 26/11/2026.
 - `GET /api/hr/assets/people/:id/accounts` trả tối đa một tài khoản mỗi loại iCloud/Telegram/Zalo/Email/Facebook nhờ khóa `(employee_id, kind)`. `PUT` tạo/sửa với `expectedVersion`; `DELETE` xóa bản ghi nhưng giữ sự kiện lịch sử; người đang giữ thiết bị thay đổi không làm đổi tài khoản. Điện thoại/SIM chỉ có IMEI/chủ SIM; máy tính chỉ thêm tên máy ngoài các trường chung. Mật khẩu tài khoản nhân sự lưu mã hóa AES-256-GCM bằng `HR_ASSET_SECRET_KEY`. Quyền `hr.assets.secrets` dành riêng cho Quản lý; mỗi lần xem có nhật ký không chứa giá trị bí mật.
 - `POST /api/hr/assets/import` nhận workbook Excel đúng mẫu, tối đa 10 MB. Mặc định trả tổng hợp xem trước; `?apply=1` ghi dữ liệu insert-only trong transaction. Tài khoản trong dòng được gắn cho cả người cầm chính và người cầm tạm; mật khẩu được mã hóa. Nhân sự khớp theo tên chuẩn hóa chính xác; không khớp, trùng mã và xung đột tài khoản không bị tự gán/ghi đè. Quyền yêu cầu cả `hr.assets.manage` và `hr.assets.secrets`. Nhập dữ liệu lịch sử không phát thông báo bàn giao.
 
-Cập nhật gần nhất: 01/12/2026.
+## 05/12/2026 — Chuẩn bị bàn giao VAT sang ViVu (chưa triển khai)
+
+`VAT_SHEETS_SYNC_ENABLED` mặc định true ở TKS; false dừng riêng poller VAT và force refresh, giữ bản lưu cũ có tuổi/stale. `VAT_REQUEST_READ_ONLY=true` chặn API/service/import ORDER VAT bằng `VAT_MOVED`; `VIVU_VAT_URL` là origin HTTPS cho link 3 màn. `/api/vat-handoff` trả trạng thái cho người đã đăng nhập; không redirect POST. Không đổi schema hoặc dừng job khác. Phải áp cờ trên mọi runtime, drain I/O/ghi trước khi bật ViVu; chưa thực hiện bước này. Giữ dữ liệu để rollback, không tự bật ghi TKS sau khi ViVu nhận yêu cầu mới. Báo cáo/diễn tập ở repo ViVu `docs/superpowers/plans/2026-12-05-vat-handoff-verification.md`.
+
+Cập nhật gần nhất: 05/12/2026.

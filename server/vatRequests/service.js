@@ -10,6 +10,8 @@
 //   - Moi lan luu phai kem `version`; lech -> 409 kem ban moi nhat (optimistic locking).
 //   - Moi truong doi deu ghi vat_request_history.
 
+const CONFIG = require('../config');
+const assertWritable = () => { if (CONFIG.VAT_REQUEST_READ_ONLY) throw Object.assign(new Error('ORDER VAT đã chuyển sang ViVu. TKS chỉ đọc lịch sử.'), { statusCode: 409, code: 'VAT_MOVED' }); };
 const { getPool } = require('../db/pool');
 const { ROLES } = require('../auth/userRepository');
 const { hasFeature } = require('../auth/featureRegistry');
@@ -402,6 +404,7 @@ function createVatRequestService({ pool = getPool(), stockSource = createStockSo
    * Thu tu dung chung cho moi nguoi; khong doi version / khong ghi lich su (khong phai du lieu yeu cau).
    */
   async function move(user, payload = {}) {
+    assertWritable();
     if (!canProcess(user)) throw httpError(403, 'Bạn không có quyền xếp thứ tự ORDER VAT.', 'FEATURE_FORBIDDEN');
     const isId = value => Number.isInteger(value) && value > 0;
     const ids = Array.isArray(payload && payload.ids) ? payload.ids.map(Number) : [];
@@ -428,6 +431,7 @@ function createVatRequestService({ pool = getPool(), stockSource = createStockSo
 
   /** Hoan tac / lam lai keo dong: dat lai dung hang da luu ({ ranks: { id: 'numeric' } }, toi da 500). */
   async function restoreRanks(user, payload = {}) {
+    assertWritable();
     if (!canProcess(user)) throw httpError(403, 'Bạn không có quyền xếp thứ tự ORDER VAT.', 'FEATURE_FORBIDDEN');
     const ranks = payload && payload.ranks && typeof payload.ranks === 'object' && !Array.isArray(payload.ranks) ? payload.ranks : {};
     const entries = Object.entries(ranks);
@@ -454,6 +458,7 @@ function createVatRequestService({ pool = getPool(), stockSource = createStockSo
   }
 
   async function create(user, payload) {
+    assertWritable();
     const { sale } = splitPayload(payload, { sale: true });
     for (const key of ['customerName', 'productCode', 'quantity', 'unitPrice']) {
       if (!Object.hasOwn(sale, key)) VALIDATORS[key](undefined);
@@ -484,6 +489,7 @@ function createVatRequestService({ pool = getPool(), stockSource = createStockSo
    * lai ket qua lan dau, khong tao them. Luu trong bo nho tien trinh vi web chi chay 1 instance.
    */
   async function createMany(user, payload) {
+    assertWritable();
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw httpError(400, 'Dữ liệu gửi lên không hợp lệ.', 'VALIDATION');
     const submissionId = text(payload.submissionId, 'Mã lần gửi', { required: true, max: 100 });
     const items = Array.isArray(payload.items) ? payload.items : [];
@@ -508,6 +514,7 @@ function createVatRequestService({ pool = getPool(), stockSource = createStockSo
   }
 
   async function insertBatch(user, items) {
+    assertWritable();
     const errors = [];
     const parsed = items.map((raw, index) => {
       const row = index + 1;
@@ -625,6 +632,7 @@ function createVatRequestService({ pool = getPool(), stockSource = createStockSo
   }
 
   async function update(user, id, payload) {
+    assertWritable();
     const version = parseVersion(payload && payload.version);
     const groups = splitPayload(payload, { sale: true, accountant: true });
     const result = await repository.withTransaction(pool, async client => {
@@ -646,6 +654,7 @@ function createVatRequestService({ pool = getPool(), stockSource = createStockSo
    * kieu Sheet gui gia tri khac nhau tung dong). Tra them `rows` (ban moi) de giao dien hoan tac.
    */
   async function bulkUpdate(user, payload) {
+    assertWritable();
     if (!canProcess(user)) throw httpError(403, 'Bạn không có quyền xử lý ORDER VAT.', 'FEATURE_FORBIDDEN');
     const items = Array.isArray(payload && payload.items) ? payload.items : [];
     if (!items.length || items.length > 500) throw httpError(400, 'Chọn từ 1 đến 500 yêu cầu.', 'VALIDATION');
@@ -677,6 +686,7 @@ function createVatRequestService({ pool = getPool(), stockSource = createStockSo
   }
 
   async function remove(user, id, versionValue) {
+    assertWritable();
     const version = parseVersion(versionValue);
     const result = await repository.withTransaction(pool, async client => {
       const row = await loadOrThrow(client, id, { forUpdate: true });

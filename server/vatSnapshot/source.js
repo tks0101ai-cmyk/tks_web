@@ -1,5 +1,6 @@
 'use strict';
 
+const CONFIG = require('../config');
 const { getPool } = require('../db/pool');
 const FRESH_MS = 5 * 60 * 1000;
 const MAX_AGE_MS = 6 * 60 * 60 * 1000;
@@ -13,7 +14,7 @@ function unavailable() {
 function createSnapshotReader({ pool, now = Date.now } = {}) {
   let cached = null, pending = null, expires = 0;
   async function get({ forceRefresh = false } = {}) {
-    if (forceRefresh) {
+    if (forceRefresh && CONFIG.VAT_SHEETS_SYNC_ENABLED) {
       // Coalesce refresh buttons across all users/processes; failures must respect worker backoff.
       try { await pool.query(`UPDATE vat_sheet_snapshot SET next_attempt_at = now()
         WHERE id = 1 AND last_error IS NULL
@@ -41,8 +42,8 @@ function createSnapshotReader({ pool, now = Date.now } = {}) {
       catch (error) { if (error.code === '42P01') throw unavailable(); throw error; }
     }
     const loadedAt = cached.loaded_at ? new Date(cached.loaded_at).getTime() : NaN;
-    if (!cached.records || !Number.isFinite(loadedAt) || now() - loadedAt > MAX_AGE_MS) throw unavailable();
-    return { records: cached.records, loadedAt, stale: !!cached.last_error || now() - loadedAt > FRESH_MS };
+    if (!cached.records || !Number.isFinite(loadedAt) || (CONFIG.VAT_SHEETS_SYNC_ENABLED && now() - loadedAt > MAX_AGE_MS)) throw unavailable();
+    return { records: cached.records, loadedAt, stale: !CONFIG.VAT_SHEETS_SYNC_ENABLED || !!cached.last_error || now() - loadedAt > FRESH_MS };
   }
   return { get, clear() { expires = 0; } };
 }

@@ -117,6 +117,8 @@ router.use('/api/cashbook', cashbookRoutes);
 // Kế toán – Nháp VAT (port vat-draft-app): chứng từ theo cookie cơ sở, gắn resolveBranch trong router.
 // 3 trang VAT doc Google Sheets (file goc VAT TKS co luc 1-2 phut / lan): giu nguon o day de lam nong ngay sau
 // khi web khoi dong (warmUpVatSheets, goi tu index.js) — deploy / restart khong bat nguoi dau tien phai cho.
+router.get('/api/vat-handoff', requireAuth, (_req,res) => res.json({ readOnly: CONFIG.VAT_REQUEST_READ_ONLY,
+  sheetsSyncEnabled: CONFIG.VAT_SHEETS_SYNC_ENABLED, url: CONFIG.VIVU_VAT_URL }));
 const vatSheetSources = { stock: createVatStockSource(), masterData: createVatMasterData(), lookup: createVatLookupSource() };
 router.warmUpVatSheets = () => Promise.allSettled(Object.values(vatSheetSources).map(source => source.get()));
 router.use('/api/vat-draft', createVatDraftRouter({ masterData: vatSheetSources.masterData }));

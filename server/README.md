@@ -1566,4 +1566,8 @@ Cập nhật gần nhất: 26/11/2026.
 
 File `public/humanresources/assets-preview.html` là bản xem trước độc lập, mở bằng `file://` được, dùng chính `assets.css`/`assets.js` và API giả với dữ liệu minh họa; không ghi cơ sở dữ liệu. Mở `index.html` bằng `file://` tự chuyển sang file này vì trang thật cần máy chủ và phiên đăng nhập.
 
-Cập nhật gần nhất: 01/12/2026.
+## 05/12/2026 — Chuẩn bị bàn giao VAT sang ViVu (chưa triển khai)
+
+`VAT_SHEETS_SYNC_ENABLED` mặc định true ở TKS; false dừng riêng poller VAT và force refresh, giữ bản lưu cũ có tuổi/stale. `VAT_REQUEST_READ_ONLY=true` chặn API/service/import ORDER VAT bằng `VAT_MOVED`; `VIVU_VAT_URL` là origin HTTPS cho link 3 màn. `/api/vat-handoff` trả trạng thái cho người đã đăng nhập; không redirect POST. Không đổi schema hoặc dừng job khác. Phải áp cờ trên mọi runtime, drain I/O/ghi trước khi bật ViVu; chưa thực hiện bước này. Giữ dữ liệu để rollback, không tự bật ghi TKS sau khi ViVu nhận yêu cầu mới. Báo cáo/diễn tập ở repo ViVu `docs/superpowers/plans/2026-12-05-vat-handoff-verification.md`.
+
+Cập nhật gần nhất: 05/12/2026.

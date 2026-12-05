@@ -863,4 +863,8 @@ Cập nhật gần nhất: 26/11/2026.
 - [x] Migration `0150` được áp riêng trong transaction khi web khởi động; không chạy các migration khác đang chờ.
 - [ ] Cấu hình `HR_ASSET_SECRET_KEY` base64 32 byte trên môi trường chạy trước khi mở lưu/xem mật khẩu; UAT với tài khoản thật và nhập danh sách mã máy sau khi duyệt ánh xạ.
 
-Cập nhật gần nhất: 30/11/2026.
+## 05/12/2026 — Chuẩn bị bàn giao VAT sang ViVu (chưa triển khai)
+
+`VAT_SHEETS_SYNC_ENABLED` mặc định true ở TKS; false dừng riêng poller VAT và force refresh, giữ bản lưu cũ có tuổi/stale. `VAT_REQUEST_READ_ONLY=true` chặn API/service/import ORDER VAT bằng `VAT_MOVED`; `VIVU_VAT_URL` là origin HTTPS cho link 3 màn. `/api/vat-handoff` trả trạng thái cho người đã đăng nhập; không redirect POST. Không đổi schema hoặc dừng job khác. Phải áp cờ trên mọi runtime, drain I/O/ghi trước khi bật ViVu; chưa thực hiện bước này. Giữ dữ liệu để rollback, không tự bật ghi TKS sau khi ViVu nhận yêu cầu mới. Báo cáo/diễn tập ở repo ViVu `docs/superpowers/plans/2026-12-05-vat-handoff-verification.md`.
+
+Cập nhật gần nhất: 05/12/2026.

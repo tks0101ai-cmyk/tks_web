@@ -135,3 +135,18 @@ test('readFilters: chi xin phan trang khi co page/pageSize; sorts / group chuyen
     { page: '2', pageSize: '50', sorts: '[{"key":"quantity","dir":"desc"}]', group: true });
   assert.equal(readFilters({ page: '1', group: 'x' }).paging.group, false);
 });
+
+
+test('bàn giao khóa mọi đường ghi ORDER VAT nhưng giữ lookup/lịch sử', async()=>{
+  const config=require('../config'); const previous=config.VAT_REQUEST_READ_ONLY;
+  try {
+    config.VAT_REQUEST_READ_ONLY=true;
+    await withApp(userFor(ROLES.NHAN_VIEN_SALE),{list:async()=>({rows:[]}),lookupProducts:async()=>({results:[]})},async call=>{
+      for(const [method,path] of [['POST','/'],['POST','/batch'],['PATCH','/bulk'],['PATCH','/position'],['PATCH','/position/ranks'],['PATCH','/1'],['DELETE','/1']]){
+        const r=await call(path,{method,body:{}});assert.equal(r.status,409);assert.equal(r.body.code,'VAT_MOVED');
+      }
+      assert.equal((await call('/')).status,200);
+      assert.equal((await call('/lookup',{method:'POST',body:{codes:[]}})).status,200);
+    });
+  } finally {config.VAT_REQUEST_READ_ONLY=previous;}
+});

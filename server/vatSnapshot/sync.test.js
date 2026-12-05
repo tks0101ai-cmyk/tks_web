@@ -160,3 +160,20 @@ test('worker preserves intermediary fallback and publishes provenance to all con
     assert.deepEqual(after, before);
   } finally { await db.close(); }
 });
+
+
+test('tắt riêng VAT chặn claim, force refresh và giữ archive quá 6 giờ', async () => {
+  const config=require('../config'); const previous=config.VAT_SHEETS_SYNC_ENABLED;
+  const db=await database();
+  try {
+    config.VAT_SHEETS_SYNC_ENABLED=false;
+    let io=0;
+    assert.equal((await refreshVatSnapshot({pool:db,readValues:async()=>{io++;throw Error('No I/O');}})).status,'disabled');
+    assert.equal(io,0);
+    await db.query(`update vat_sheet_snapshot set records=$1::jsonb,loaded_at=now()-interval '2 days' where id=1`,[JSON.stringify(fixture())]);
+    const before=(await db.query('select next_attempt_at from vat_sheet_snapshot where id=1')).rows[0];
+    const archive=await createSnapshotReader({pool:db}).get({forceRefresh:true});
+    assert.equal(archive.stale,true);
+    assert.deepEqual((await db.query('select next_attempt_at from vat_sheet_snapshot where id=1')).rows[0],before);
+  } finally {config.VAT_SHEETS_SYNC_ENABLED=previous;await db.close();}
+});
