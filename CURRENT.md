@@ -98,4 +98,4 @@ Cập nhật gần nhất: 26/11/2026.
 
 Cập nhật tài liệu gần nhất: 04/12/2026.
 
-- [ ] 05/12 — VAT: mã cờ dừng riêng Sheets, read-only ORDER/API/import, archive và link ViVu đã chuẩn bị + test cục bộ; chưa push/cutover; tích hợp origin/main (local đang chậm 65 commit), xem báo cáo ViVu `docs/superpowers/plans/2026-12-05-vat-handoff-verification.md`.
+- [x] 05/12 — VAT đã chuyển sang ViVu (https://vivu.click): Render + VPS đặt `VAT_SHEETS_SYNC_ENABLED=false`, `VAT_REQUEST_READ_ONLY=true`, `VAT_REQUEST_NOTIFY_ENABLED=false` (tokosi), `VIVU_VAT_URL`; ba trang VAT hiện thông báo đã chuyển. KHÔNG bật lại; chi tiết ở ViVu `apps/api/CURRENT.md`.
