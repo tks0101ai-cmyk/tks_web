@@ -280,18 +280,6 @@
   <script src="/vat-request/vat-request.js?v=20261121-2"></script>
   <script>window.addEventListener('DOMContentLoaded', function () { TKSVatRequest.init(); });</script>
 
-<script>
-fetch('/api/vat-handoff').then(r => r.ok ? r.json() : null).then(state => {
-  if (!state || (!state.readOnly && state.sheetsSyncEnabled)) return;
-  const note = document.createElement('p'); note.setAttribute('role', 'status');
-  note.textContent = 'VAT chuyển sang ViVu. Dữ liệu TKS là bản lưu; kiểm tra thời điểm cập nhật trước khi dùng. ';
-  if (/^https:\/\//.test(state.url)) {
-    const link = document.createElement('a'); link.href = new URL('/ke-toan/order-vat', state.url).href;
-    link.textContent = 'Mở trên ViVu'; note.append(link);
-  }
-  document.body.prepend(note);
-  if (!state.sheetsSyncEnabled) document.querySelectorAll('#vdRefreshSheets').forEach(button => { button.hidden = true; });
-}).catch(() => {});
-</script>
+<script src="/shared/vat-moved.js?v=20261205-1" data-feature="request"></script>
 </body>
 </html>
