@@ -187,6 +187,7 @@ async function readContainerSummaries(client){return (await client.query(`SELECT
   COALESCE(sum(CASE WHEN carton_count>0 AND kg_per_carton>0 THEN carton_count::numeric*kg_per_carton/1000 ELSE 0 END),0)::float8 AS ton,
   COALESCE(sum(CASE WHEN carton_count>0 AND m3_per_carton>0 THEN carton_count::numeric*m3_per_carton ELSE 0 END),0)::float8 AS m3,
   count(*) FILTER(WHERE carton_count IS NULL OR carton_count<=0 OR m3_per_carton IS NULL OR m3_per_carton<=0)::int AS "freightMissing",
+  COALESCE(sum(CASE WHEN qty_per_carton>0 AND carton_count>0 AND unit_price_cny IS NOT NULL AND unit_price_cny>=0 THEN qty_per_carton::numeric*carton_count*unit_price_cny+COALESCE(freight_prepaid,0) ELSE 0 END),0)::float8 AS "totalCny",
   COALESCE(sum(CASE WHEN qty_per_carton>0 AND carton_count>0 AND unit_price_cny IS NOT NULL AND unit_price_cny>=0 AND fx_rate>0 THEN (qty_per_carton::numeric*carton_count*unit_price_cny+COALESCE(freight_prepaid,0))*fx_rate ELSE 0 END),0)::float8 AS goods,
   count(*) FILTER(WHERE qty_per_carton IS NULL OR qty_per_carton<=0 OR carton_count IS NULL OR carton_count<=0 OR unit_price_cny IS NULL OR unit_price_cny<0 OR fx_rate IS NULL OR fx_rate<=0)::int AS "goodsMissing",
   COALESCE(sum(CASE WHEN qty_per_carton>0 AND carton_count>0 AND unit_price_cny IS NOT NULL AND unit_price_cny>=0 AND fx_rate>0 THEN (qty_per_carton::numeric*carton_count*unit_price_cny+COALESCE(freight_prepaid,0))*fx_rate*COALESCE(surcharge_percent,0) ELSE 0 END),0)::float8 AS surcharge,
@@ -215,16 +216,17 @@ function createPurchaseOrdersService({ pool=getPool(), project=projectContainers
     const snapshots=(await client.query('SELECT before_row,after_row FROM purchase_operation_rows WHERE operation_id=$1',[operationId])).rows;
     if(snapshots.length>500)return {invalidate:true};
     const relevant=new Set(['container_id','region_id','deleted_at','inactive_at','carton_count','kg_per_carton','m3_per_carton','qty_per_carton','unit_price_cny','fx_rate','surcharge_percent','freight_prepaid','freight_postpaid']);
-    const summaryFields=['count','cartons','missing','freightMissing','ton','m3','goods','goodsMissing','surcharge','postpaid'],summaryKey=(containerId,regionId)=>JSON.stringify([containerId==null?null:String(containerId),regionId==null?null:String(regionId)]),rowState=row=>row&&row.deleted_at==null&&row.inactive_at==null;
+    const summaryFields=['count','cartons','missing','freightMissing','ton','m3','goods','totalCny','goodsMissing','surcharge','postpaid'],summaryKey=(containerId,regionId)=>JSON.stringify([containerId==null?null:String(containerId),regionId==null?null:String(regionId)]),rowState=row=>row&&row.deleted_at==null&&row.inactive_at==null;
     const summaries=new Map(cachedContainerSummaries.map(row=>[summaryKey(row.contId,row.regionId),{...row}]));
     const metrics=row=>{
       const cartons=calculations.number(row.carton_count),kg=calculations.number(row.kg_per_carton),m3=calculations.number(row.m3_per_carton),qty=calculations.number(row.qty_per_carton),rawPrice=calculations.number(row.unit_price_cny),fx=calculations.number(row.fx_rate),prepaid=calculations.number(row.freight_prepaid)||0,percent=calculations.number(row.surcharge_percent)||0,postpaid=calculations.number(row.freight_postpaid)||0,validCartons=cartons!=null&&cartons>0,priced=qty!=null&&qty>0&&validCartons&&rawPrice!=null&&rawPrice>=0&&fx!=null&&fx>0,goodsCny=calculations.add(calculations.mul(qty,cartons,rawPrice),prepaid);
-      return {count:1,cartons:validCartons?cartons:0,missing:Number(!validCartons||kg==null||kg<=0||m3==null||m3<=0),freightMissing:Number(!validCartons||m3==null||m3<=0),ton:validCartons&&kg>0?calculations.divide(calculations.mul(cartons,kg),1000)||0:0,m3:validCartons&&m3>0?calculations.mul(cartons,m3)||0:0,goods:priced?calculations.mul(goodsCny,fx)||0:0,goodsMissing:Number(!priced),surcharge:priced?calculations.mul(calculations.mul(goodsCny,fx),percent)||0:0,postpaid};
+      const pricedCny=qty!=null&&qty>0&&validCartons&&rawPrice!=null&&rawPrice>=0;
+      return {count:1,cartons:validCartons?cartons:0,missing:Number(!validCartons||kg==null||kg<=0||m3==null||m3<=0),freightMissing:Number(!validCartons||m3==null||m3<=0),ton:validCartons&&kg>0?calculations.divide(calculations.mul(cartons,kg),1000)||0:0,m3:validCartons&&m3>0?calculations.mul(cartons,m3)||0:0,goods:priced?calculations.mul(goodsCny,fx)||0:0,totalCny:pricedCny?goodsCny||0:0,goodsMissing:Number(!priced),surcharge:priced?calculations.mul(calculations.mul(goodsCny,fx),percent)||0:0,postpaid};
     };
     let invalid=false;
     const apply=(row,direction)=>{
       const key=summaryKey(row.container_id,row.region_id);let summary=summaries.get(key);
-      if(!summary){if(direction<0){invalid=true;return}summary={contId:row.container_id==null?null:String(row.container_id),regionId:row.region_id==null?null:String(row.region_id),count:0,cartons:0,missing:0,freightMissing:0,ton:0,m3:0,goods:0,goodsMissing:0,surcharge:0,postpaid:0};summaries.set(key,summary)}
+      if(!summary){if(direction<0){invalid=true;return}summary={contId:row.container_id==null?null:String(row.container_id),regionId:row.region_id==null?null:String(row.region_id),count:0,cartons:0,missing:0,freightMissing:0,ton:0,m3:0,goods:0,totalCny:0,goodsMissing:0,surcharge:0,postpaid:0};summaries.set(key,summary)}
       const values=metrics(row);for(const field of summaryFields){const next=calculations.add(summary[field]??0,calculations.mul(direction,values[field])??0);if(next==null){invalid=true;return}summary[field]=next}
       if(summary.count<0)invalid=true;else if(summary.count===0)summaries.delete(key);
     };
